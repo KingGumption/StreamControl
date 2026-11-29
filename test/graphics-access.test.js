@@ -12,7 +12,14 @@ test('source URLs are owner-only, reject unrelated sources and remember no event
  t.mock.method(bridgeHub,'requestObs',async()=>({inputSettings:{url}}));
  assert.equal((await (await get('url/card',owner)).json()).url,url);
  for(const item of await (await get('catalog',owner)).json()){
-  const r=await fetch(base+new URL(item.base).pathname,{redirect:'manual'});assert.equal(r.status,302);assert.equal(new URL(r.headers.get('location')).hostname,'127.0.0.1');
+  const r=await fetch(base+new URL(item.base).pathname,{redirect:'manual'});
+  if(item.id==='unblurred'){
+   assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/text\/html/);
+   assert.match(await r.text(),/KingGumption/);assert.equal(r.headers.get('location'),null);
+   assert.equal(item.hosted,true);assert.equal(item.width,600);assert.equal(item.height,200);
+   assert.equal((await (await get('url/unblurred',owner)).json()).url,'https://example.test/graphics/live/unblurred');
+   assert.equal((await get('preview/unblurred',owner)).headers.get('content-type'),'image/png');
+  }else{assert.equal(r.status,302);assert.equal(new URL(r.headers.get('location')).hostname,'127.0.0.1');}
  }
  url='https://example.test/private';assert.equal((await get('url/card',owner)).status,409);
 });

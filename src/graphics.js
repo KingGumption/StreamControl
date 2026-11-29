@@ -144,15 +144,18 @@ function install(app,router){
  app.get('/graphics/events',(req,res,next)=>{res.set('Access-Control-Allow-Origin','*');next();},(req,res)=>streamEvents(req,res,{name:'graphics',initial:read,subscribe:f=>{listeners.add(f);return()=>listeners.delete(f);}}));
  router.get('/graphics/spotify-availability',(_,res)=>res.set('Cache-Control','no-store').json({enabled:require('./runtime-settings').songRequestsEnabled()}));
  router.get('/graphics',(_,res)=>require('./workspace-page')(res,'admin-graphics.html'));
- const gallery=['banner','bannerPlain','card','cardVertical','counter'];
+ const localGallery=['banner','bannerPlain','card','cardVertical','counter'];
+ const gallery=[...localGallery,'unblurred'];
  const origin=new URL(require('./app-config').appConfig.publicBaseUrl).origin;
- const entry={banner:'follow',bannerPlain:'follow-no-character',card:'card-twitch',cardVertical:'card-tiktok',counter:'deaths'};
+ const entry={banner:'follow',bannerPlain:'follow-no-character',card:'card-twitch',cardVertical:'card-tiktok',counter:'deaths',unblurred:'unblurred'};
  const local={banner:'18743/widgets/banner',bannerPlain:'18743/widgets/banner?no-char',card:'18743/widgets/card/twitch',cardVertical:'18743/widgets/card/tiktok',counter:'18765/'};
  const address=id=>origin+'/graphics/live/'+entry[id];
- for(const id of gallery)app.get('/graphics/live/'+entry[id],(_,res)=>res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).redirect('http://127.0.0.1:'+local[id]));
- router.get('/graphics/catalog',(_,res)=>res.set('Cache-Control','no-store').json(gallery.map(id=>({id,name:names[id],base:address(id)}))));
+ for(const id of localGallery)app.get('/graphics/live/'+entry[id],(_,res)=>res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).redirect('http://127.0.0.1:'+local[id]));
+ app.get('/graphics/live/unblurred',(_,res)=>res.set({'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).sendFile(path.join(__dirname,'../public/unblurred-overlay.html')));
+ router.get('/graphics/catalog',(_,res)=>res.set('Cache-Control','no-store').json(gallery.map(id=>id==='unblurred'?{id,name:'Watch unblurred · KingGumption',base:address(id),hosted:true,width:600,height:200}:{id,name:names[id],base:address(id)})));
  router.get('/graphics/url/:id',async(req,res)=>{
   const id=req.params.id;if(!gallery.includes(id))return res.sendStatus(404);
+  if(id==='unblurred')return res.set('Cache-Control','no-store').json({url:address(id)});
   try{const {inputSettings}=await obs('GetInputSettings',{inputName:names[id]});
    if(inputSettings.url!==address(id))return res.sendStatus(409);
    res.set('Cache-Control','no-store').json({url:address(id)});
@@ -160,6 +163,7 @@ function install(app,router){
  });
  router.get('/graphics/preview/:id',async(req,res)=>{
   if(!gallery.includes(req.params.id))return res.sendStatus(404);
+  if(req.params.id==='unblurred')return res.set('Cache-Control','no-store').sendFile(path.join(__dirname,'../public/graphics-samples/'+(themes.includes(read().theme)?read().theme:'classic')+'-unblurred.png'));
   try{const {imageData}=await obs('GetSourceScreenshot',{sourceName:names[req.params.id],imageFormat:'png',imageWidth:480});res.set('Cache-Control','no-store').type('png').send(Buffer.from(imageData.split(',')[1],'base64'));}catch{res.sendStatus(503);}
  });
  router.post('/graphics',async(req,res)=>{

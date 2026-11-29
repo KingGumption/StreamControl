@@ -13,7 +13,7 @@ function canRead(user,path){
   return user.sections.some(key=>{
     const group=sections[key];
     return group.page===path || group.reads.includes(path) ||
-      (key==='graphics' && /^\/graphics\/(url|preview)\/(banner|bannerPlain|card|cardVertical|counter)$/.test(path));
+      (key==='graphics' && /^\/graphics\/(url|preview)\/(banner|bannerPlain|card|cardVertical|counter|unblurred)$/.test(path));
   });
 }
 function landing(user){

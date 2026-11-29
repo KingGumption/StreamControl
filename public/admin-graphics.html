@@ -54,7 +54,7 @@
 <div class="gfx-footer"><output id="status" role="status">Loading settings…</output><button type="button" id="discard" class="gfx-link" hidden>Discard changes</button><button id="reload" class="gfx-link" type="button" hidden>Reload settings</button></div>
 </section>
 <section id="sources" class="gfx-library" aria-labelledby="library-heading"><div class="gfx-library-heading"><h2 id="library-heading">Source previews</h2><span id="count" class="gfx-count" hidden></span></div>
-<p>Samples use your preview theme. Copy a source URL into OBS, or open it on your streaming PC to see the local graphic.</p>
+<p>Samples use your preview theme. Copy a source URL into OBS. Hosted overlays work directly; local graphics open on your streaming PC.</p>
 <div class="gfx-grid" id="gallery"></div></section>
 <section id="spotify" class="gfx-controls" aria-labelledby="spotify-heading">
 <h2 id="spotify-heading">Spotify overlay</h2><p class="gfx-state">Now playing, viewer requests and the !song reminder. Use a 570 × 125 browser source in OBS.</p>
@@ -125,11 +125,11 @@
    return r.json();
  }
  const kind={banner:'Follow banner',bannerPlain:'Follow banner',card:'Twitch card',cardVertical:'TikTok card',counter:'Counter'};
- function showSource({id,name,base}){
+ function showSource({id,name,base,hosted,width,height}){
    const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
    const card=node('article','gfx-card'),top=node('div','gfx-card-top'),title=node('h3','',name);
    title.id='src-'+id;card.setAttribute('aria-labelledby',title.id);
-   top.append(title,node('span','gfx-kind',kind[id]||''));
+   top.append(title,node('span','gfx-kind',hosted?'Hosted overlay':kind[id]||''));
    const stage=node('div','gfx-stage'),img=new Image(),imageError=node('span','','Preview unavailable');
    img.dataset.sample=id;img.dataset.name=name;imageError.hidden=true;
    img.onerror=()=>{img.hidden=true;imageError.hidden=false;};stage.append(img,imageError);
@@ -150,6 +150,11 @@
      const open=node('a','gfx-open-source','Open on streaming PC ↗');open.href='/graphics/live/'+localRoutes[id];open.target='_blank';open.rel='noopener noreferrer';open.setAttribute('aria-label','Open '+name+' on streaming PC (new tab)');bottom.append(open);
    }
 card.append(top,stage,bottom);el('gallery').append(card);
+   if(hosted){
+     label.textContent='Hosted · '+width+' × '+height+' · follows stream theme';
+     const open=node('a','gfx-open-source','Open overlay ↗');open.href=base;open.target='_blank';open.rel='noopener noreferrer';bottom.append(open);
+     return;
+   }
    json('/admin/graphics/url/'+encodeURIComponent(id)).then(r=>{
      field.value=r.url;copy.disabled=false;label.textContent='OBS is using this URL';label.dataset.live='';
    }).catch(e=>{label.textContent=e.status===409?'OBS currently uses a different URL':base?'Setup URL · OBS connection unavailable':'URL unavailable · connect OBS';});
