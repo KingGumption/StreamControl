@@ -85,9 +85,9 @@ async function renderPolaroid(input, redeemerName, options = {}, profileImage = 
   }
 
   const composites = [
+    { input: photo, left: PHOTO_LEFT, top: PHOTO_TOP },
     { input: background, left: 0, top: 0 },
     { input: captionSvg, left: 0, top: 0 },
-    { input: photo, left: PHOTO_LEFT, top: PHOTO_TOP },
   ];
   if (roundProfileImage) {
     composites.push(

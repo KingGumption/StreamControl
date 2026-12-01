@@ -65,10 +65,9 @@ test('themes change the paper without changing the photograph', async () => {
   const borders = [];
   for (const frameTheme of ['classic', 'spooktober', 'vicecity', 'christmas']) {
     const rendered = await renderPolaroid(input, 'Viewer', { frameTheme });
-    const photo = await sharp(rendered).extract({ left: 200, top: 200, width: 100, height: 100 }).raw().toBuffer();
-    // All four corners of the original 1080-square aperture remain photo,
-    // including the bottom corners that a shortened opening would lose.
-    for (const [left, top] of [[112,172],[1144,172],[112,1204],[1144,1204]]) {
+    const photo = await sharp(rendered).extract({ left: 500, top: 500, width: 100, height: 100 }).raw().toBuffer();
+    // Check the full square near its edges, away from foreground ornaments.
+    for (const [left, top] of [[640,172],[112,700],[1144,700],[640,1204]]) {
       const corner = await sharp(rendered).extract({ left, top, width: 8, height: 8 }).raw().toBuffer();
       assert.deepEqual([...corner.subarray(0, 3)], [...photo.subarray(0, 3)]);
     }
@@ -77,6 +76,23 @@ test('themes change the paper without changing the photograph', async () => {
     borders.push((await sharp(rendered).extract({ left: 8, top: 600, width: 1, height: 1 }).raw().toBuffer()).toString('hex'));
   }
   assert.equal(new Set(borders).size, 4);
+});
+
+test('decorative frame overlaps the photo while the aperture stays transparent', async () => {
+  const path = require('node:path');
+  const art = await sharp(path.join(__dirname, '../public/polaroid-frames/christmas.png')).ensureAlpha().raw().toBuffer();
+  const offset = (x,y) => (y*1280+x)*4;
+  assert.equal(art[offset(640,700)+3], 0);
+  let point;
+  for (let y=160;y<350&&!point;y++) for(let x=100;x<300;x++) {
+    const i=offset(x,y);
+    if(art[i+3]===255 && art[i]>120 && art[i+1]>80) { point={x,y,i};break; }
+  }
+  assert.ok(point, 'foreground ornament overlaps the original photo area');
+  const input=await sharp({create:{width:1080,height:1080,channels:3,background:'#ff00ff'}}).png().toBuffer();
+  const result=await renderPolaroid(input,'Viewer',{frameTheme:'christmas'});
+  const pixel=await sharp(result).extract({left:point.x,top:point.y,width:1,height:1}).raw().toBuffer();
+  for(let c=0;c<3;c++) assert.ok(Math.abs(pixel[c]-art[point.i+c])<35,'frame is composited over photo');
 });
 
 test('Discord delivery requests a response and returns its attachment URL', async (context) => {
