@@ -1,0 +1,36 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { PolaroidRuntime } = require('../src/polaroid/runtime');
+const tick = () => new Promise(resolve => setImmediate(resolve));
+test('captures burst redemptions before queued processing and freezes the selected theme', async () => {
+  let theme = 'christmas', captures = 0;
+  const runtime = new PolaroidRuntime({ config: { obs: {}, captureDelayMs: 60000 }, obs: new EventEmitter(), getFrameTheme: () => theme });
+  runtime.assertCaptureAllowed = async () => {};
+  runtime.publishStatus = () => {};
+  runtime.captureCameraSource = async () => Buffer.from(String(++captures));
+  runtime.state.processing = true;
+  const first = runtime.enqueueRedemption('One');
+  await tick();
+  theme = 'vicecity';
+  const second = runtime.enqueueRedemption('Two');
+  await tick();
+  assert.equal(captures, 2);
+  assert.deepEqual(runtime.queue.map(job => job.frameTheme), ['christmas', 'vicecity']);
+  assert.equal((await runtime.queue[0].capture).screenshot.toString(), '1');
+  assert.equal((await runtime.queue[1].capture).screenshot.toString(), '2');
+  runtime.queue.forEach(job => job.resolve());
+  await Promise.all([first, second]);
+});
+test('capture failures remain handled while rendering is busy', async () => {
+  const runtime = new PolaroidRuntime({ config: { obs: {} }, obs: new EventEmitter(), getFrameTheme: () => 'classic' });
+  runtime.assertCaptureAllowed = async () => {};
+  runtime.publishStatus = () => {};
+  runtime.captureCameraSource = async () => { throw Error('camera unavailable'); };
+  runtime.state.processing = true;
+  const result = runtime.enqueueRedemption('One');
+  await tick();
+  assert.match((await runtime.queue[0].capture).error.message, /camera unavailable/);
+  runtime.queue[0].resolve();
+  await result;
+});

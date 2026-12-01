@@ -1,4 +1,5 @@
 const sharp = require('sharp');
+const { frameStyle, frameArtwork } = require('./frame-themes');
 const { AvatarCache } = require('../avatar-cache');
 const paperCache = new AvatarCache({ maxEntries: 4, maxBytes: 16 * 1024 * 1024 });
 
@@ -24,8 +25,8 @@ function fontSizeForCaption(text) {
   return 40;
 }
 
-function preparePaper(paper) {
-  return paperCache.get(paper, () => sharp(Buffer.from(`
+function preparePaper(paper, theme = 'classic') {
+  return paperCache.get(`${theme}:${paper}`, () => sharp(Buffer.from(`
     <svg width="${WIDTH}" height="${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <filter id="paperNoise" x="0" y="0" width="100%" height="100%">
@@ -37,16 +38,16 @@ function preparePaper(paper) {
       <rect width="1200" height="1450" fill="${escapeXml(paper)}"/>
       <rect x="72" y="74" width="1080" height="1080" fill="#171717" opacity="0.2"/>
       <rect width="1200" height="1450" filter="url(#paperNoise)" opacity="0.32"/>
+      ${frameArtwork(theme)}
     </svg>`)).png().toBuffer());
 }
-function warmPolaroidRenderer(options = {}) { return preparePaper(options.paperColour || '#f7f3e8'); }
+function warmPolaroidRenderer(options = {}) { const style = frameStyle(options); return preparePaper(style.paper, style.theme); }
 
 async function renderPolaroid(input, redeemerName, options = {}, profileImage = null) {
   const caption = `${options.captionPrefix || 'taken by ='} ${redeemerName}`;
   const hasProfileImage = Boolean(profileImage && options.showProfilePicture !== false);
   const fontSize = Math.max(36, fontSizeForCaption(caption) - (hasProfileImage ? 6 : 0));
-  const paper = options.paperColour || '#f7f3e8';
-  const ink = options.inkColour || '#171717';
+  const { paper, ink, theme } = frameStyle(options);
   const font = escapeXml(options.markerFont || 'Segoe Print');
   const captionX = hasProfileImage ? 680 : 600;
   const brandingLabel = String(options.brandingLabel || '').trim();
@@ -61,7 +62,7 @@ async function renderPolaroid(input, redeemerName, options = {}, profileImage = 
     .sharpen({ sigma: 0.45 })
     .toBuffer();
 
-  const background = await preparePaper(paper);
+  const background = await preparePaper(paper, theme);
 
   const captionSvg = Buffer.from(`
     <svg width="${WIDTH}" height="${HEIGHT}" xmlns="http://www.w3.org/2000/svg">

@@ -6,7 +6,6 @@ const { WorkQueue } = require('../work-queue');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
-const { setTimeout: delay } = require('node:timers/promises');
 const OBSWebSocket = require('obs-websocket-js').default;
 const { sendToDiscord } = require('./discord');
 const { parseStreamerBotMessage, safeFilePart, safeRedeemerName } = require('./events');
@@ -17,7 +16,7 @@ const { loadPolaroidConfig, dataDir } = require('./config');
 const { appConfig } = require('../app-config');
 const { bridgeHub } = require('../bridge-hub');
 const { RemoteObsClient } = require('../remote-obs');
-const { addEngagementEvent } = require('../db');
+const { addEngagementEvent, getConfigValue } = require('../db');
 const { engagementTelemetry } = require('../engagement-telemetry');
 
 const OWNER_TEST=Symbol('owner-authorized-polaroid-test');
@@ -29,8 +28,10 @@ class PolaroidRuntime {
     reconnectDelayMs = config.obs.reconnectDelayMs ?? 5000,
     recordEvent = null,
     telemetry = null,
+    getFrameTheme = () => getConfigValue('graphics_settings', {}).theme || 'classic',
   } = {}) {
     this.config = config;
+    this.getFrameTheme = getFrameTheme;
     this.obs = obs;
     this.discordSender = discordSender;
     this.streamerBot = null;
@@ -222,9 +223,18 @@ class PolaroidRuntime {
     const id = eventId || crypto.randomUUID();
     const job = {
       id, redeemerName: safeName, profileImageUrl, source, userId, roles, avatar, receivedAt,
+      frameTheme: this.getFrameTheme(),
       deliverToDiscord: deliverToDiscord !== false,
       isTest: isTest === true, [OWNER_TEST]:ownerTest, generation,
     };
+    // Freeze the camera now; only artwork and delivery wait in the queue.
+    // Convert failures to values immediately so a queued rejection is handled.
+    const captureStart = performance.now();
+    job.capture = this.captureCameraSource(ownerTest).then(screenshot => {
+      observe('polaroid.capture', performance.now() - captureStart);
+      observe('polaroid.receiptToCapture', performance.now() - receivedAt);
+      return { screenshot, createdAt: new Date().toISOString() };
+    }, error => ({ error }));
     const promise = new Promise((resolve, reject) => {
       this.queue.push(Object.assign(job, { resolve, reject }));
     });
@@ -264,16 +274,16 @@ class PolaroidRuntime {
     const started = performance.now();
     observe('polaroid.queue', started - (job.receivedAt ?? started));
     const avatar = this.boundedAvatar(job.avatar || this.downloadProfileImage(job.profileImageUrl));
-    if (this.config.captureDelayMs > 0) await delay(this.config.captureDelayMs);
-    const captureStart = performance.now();
     if(!job[OWNER_TEST]&&job.generation!==this.streamGeneration)throw Error('Polaroid cancelled: stream ended or disconnected.');
-    const screenshot = await this.captureCameraSource(job[OWNER_TEST]);
-    observe('polaroid.capture', performance.now() - captureStart);
+    const capture = job.capture ? await job.capture : { screenshot: await this.captureCameraSource(job[OWNER_TEST]), createdAt: new Date().toISOString() };
+    if (capture.error) throw capture.error;
+    if(!job[OWNER_TEST]&&job.generation!==this.streamGeneration)throw Error('Polaroid cancelled: stream ended or disconnected.');
+    const { screenshot } = capture;
     const profileImage = await avatar;
     const renderStart = performance.now();
-    const rendered = await renderPolaroid(screenshot, job.redeemerName, this.config.polaroid, profileImage);
+    const rendered = await renderPolaroid(screenshot, job.redeemerName, { ...this.config.polaroid, frameTheme: job.frameTheme ?? this.getFrameTheme() }, profileImage);
     observe('polaroid.render', performance.now() - renderStart);
-    const createdAt = new Date().toISOString();
+    const createdAt = capture.createdAt;
     const timestamp = createdAt.replaceAll(':', '-').replaceAll('.', '-');
     const filename = `${job.isTest ? 'test_' : ''}${timestamp}_${safeFilePart(job.redeemerName)}.jpg`;
     await fs.mkdir(this.capturesDir, { recursive: true });

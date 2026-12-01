@@ -59,6 +59,20 @@ test('renders a 1200 by 1450 Polaroid JPEG', async () => {
   assert.equal(metadata.height, 1450);
 });
 
+test('themes change the paper without changing the photograph', async () => {
+  const input = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#556677' } }).png().toBuffer();
+  let originalPhoto;
+  const borders = [];
+  for (const frameTheme of ['classic', 'spooktober', 'vicecity', 'christmas']) {
+    const rendered = await renderPolaroid(input, 'Viewer', { frameTheme });
+    const photo = await sharp(rendered).extract({ left: 100, top: 100, width: 100, height: 100 }).raw().toBuffer();
+    if (originalPhoto) assert.deepEqual(photo, originalPhoto);
+    originalPhoto = photo;
+    borders.push((await sharp(rendered).extract({ left: 8, top: 600, width: 1, height: 1 }).raw().toBuffer()).toString('hex'));
+  }
+  assert.equal(new Set(borders).size, 4);
+});
+
 test('Discord delivery requests a response and returns its attachment URL', async (context) => {
   const originalFetch = globalThis.fetch;
   context.after(() => { globalThis.fetch = originalFetch; });
