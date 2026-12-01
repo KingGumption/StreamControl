@@ -65,7 +65,7 @@ test('themes change the paper without changing the photograph', async () => {
   const borders = [];
   for (const frameTheme of ['classic', 'spooktober', 'vicecity', 'christmas']) {
     const rendered = await renderPolaroid(input, 'Viewer', { frameTheme });
-    const photo = await sharp(rendered).extract({ left: 100, top: 100, width: 100, height: 100 }).raw().toBuffer();
+    const photo = await sharp(rendered).extract({ left: 200, top: 200, width: 100, height: 100 }).raw().toBuffer();
     if (originalPhoto) assert.deepEqual(photo, originalPhoto);
     originalPhoto = photo;
     borders.push((await sharp(rendered).extract({ left: 8, top: 600, width: 1, height: 1 }).raw().toBuffer()).toString('hex'));
