@@ -4,12 +4,12 @@ const path = require('node:path');
 const { AvatarCache } = require('../avatar-cache');
 const paperCache = new AvatarCache({ maxEntries: 4, maxBytes: 16 * 1024 * 1024 });
 
-const WIDTH = 1200;
-const HEIGHT = 1450;
+const WIDTH = 1280;
+const HEIGHT = 1646;
 const PHOTO_LEFT = 96;
 const PHOTO_TOP = 156;
-const PHOTO_WIDTH = 1000;
-const PHOTO_HEIGHT = 884;
+const PHOTO_WIDTH = 1080;
+const PHOTO_HEIGHT = 1080;
 
 function escapeXml(value) {
   return String(value)
@@ -38,7 +38,7 @@ async function renderPolaroid(input, redeemerName, options = {}, profileImage = 
   const fontSize = Math.min(60, Math.max(36, fontSizeForCaption(caption) - (hasProfileImage ? 6 : 0)));
   const { paper, ink, theme } = frameStyle(options);
   const font = escapeXml(options.markerFont || 'Segoe Print');
-  const captionX = hasProfileImage ? 665 : 600;
+  const captionX = hasProfileImage ? 705 : 640;
   const longCaption = caption.length > 32;
   const captionLines = longCaption ? caption.match(/.{1,26}/gu) : [caption];
   const captionSize = longCaption ? 38 : fontSize;
@@ -59,11 +59,11 @@ async function renderPolaroid(input, redeemerName, options = {}, profileImage = 
   const captionSvg = Buffer.from(`
     <svg width="${WIDTH}" height="${HEIGHT}" xmlns="http://www.w3.org/2000/svg">
       <g>
-        ${captionLines.map((line, i) => `<text x="${captionX}" y="${1155 + (i - (captionLines.length - 1) / 2) * 42}" text-anchor="middle" dominant-baseline="middle"
+        ${captionLines.map((line, i) => `<text x="${captionX}" y="${1351 + (i - (captionLines.length - 1) / 2) * 42}" text-anchor="middle" dominant-baseline="middle"
           font-family="${font}, 'Comic Sans MS', cursive" font-size="${captionSize}" font-weight="600"
           letter-spacing="-1.5" fill="${escapeXml(ink)}">${escapeXml(line)}</text>`).join('')}
       </g>
-      ${brandingLabel ? `<text x="600" y="1225" text-anchor="middle" font-family="Segoe UI, sans-serif"
+      ${brandingLabel ? `<text x="640" y="1421" text-anchor="middle" font-family="Segoe UI, sans-serif"
         font-size="22" fill="${escapeXml(ink)}">${escapeXml(brandingLabel)}</text>` : ''}
     </svg>
   `);
@@ -91,7 +91,7 @@ async function renderPolaroid(input, redeemerName, options = {}, profileImage = 
   ];
   if (roundProfileImage) {
     composites.push(
-      { input: roundProfileImage, left: 150, top: 1100 },
+      { input: roundProfileImage, left: 150, top: 1296 },
       {
         input: Buffer.from(`
           <svg width="110" height="110" xmlns="http://www.w3.org/2000/svg">
@@ -99,7 +99,7 @@ async function renderPolaroid(input, redeemerName, options = {}, profileImage = 
           </svg>
         `),
         left: 145,
-        top: 1095,
+        top: 1291,
       },
     );
   }

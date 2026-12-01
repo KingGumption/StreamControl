@@ -48,15 +48,15 @@ test('parses custom Polaroid events and sanitises names', () => {
   assert.equal(safeFilePart('Viewer / Name!?'), 'Viewer-Name');
 });
 
-test('renders a 1200 by 1450 Polaroid JPEG', async () => {
+test('renders an illustrated Polaroid JPEG with room for the original square photo', async () => {
   const cameraFrame = await sharp({
     create: { width: 640, height: 360, channels: 3, background: '#6d3fd1' },
   }).png().toBuffer();
   const result = await renderPolaroid(cameraFrame, 'Test Viewer', {});
   const metadata = await sharp(result).metadata();
   assert.equal(metadata.format, 'jpeg');
-  assert.equal(metadata.width, 1200);
-  assert.equal(metadata.height, 1450);
+  assert.equal(metadata.width, 1280);
+  assert.equal(metadata.height, 1646);
 });
 
 test('themes change the paper without changing the photograph', async () => {
@@ -66,6 +66,12 @@ test('themes change the paper without changing the photograph', async () => {
   for (const frameTheme of ['classic', 'spooktober', 'vicecity', 'christmas']) {
     const rendered = await renderPolaroid(input, 'Viewer', { frameTheme });
     const photo = await sharp(rendered).extract({ left: 200, top: 200, width: 100, height: 100 }).raw().toBuffer();
+    // All four corners of the original 1080-square aperture remain photo,
+    // including the bottom corners that a shortened opening would lose.
+    for (const [left, top] of [[112,172],[1144,172],[112,1204],[1144,1204]]) {
+      const corner = await sharp(rendered).extract({ left, top, width: 8, height: 8 }).raw().toBuffer();
+      assert.deepEqual([...corner.subarray(0, 3)], [...photo.subarray(0, 3)]);
+    }
     if (originalPhoto) assert.deepEqual(photo, originalPhoto);
     originalPhoto = photo;
     borders.push((await sharp(rendered).extract({ left: 8, top: 600, width: 1, height: 1 }).raw().toBuffer()).toString('hex'));
