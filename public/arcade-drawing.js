@@ -7,11 +7,24 @@
  const images=new Map();
  function load(name){
   const url=name.startsWith('/assets/')?name:'/assets/story/ink/'+name+'.webp';
-  if(!images.has(url)){
+  let entry=images.get(url);
+  if(!entry){
    if(images.size>=56)images.delete(images.keys().next().value);
-   const im=new Image();im.src=url;images.set(url,im);
+   entry={image:null,retryAt:0,delay:1000};
+   images.set(url,entry);
   }
-  const im=images.get(url);return im.naturalWidth?im:null;
+  if(!entry.image&&performance.now()>=entry.retryAt){
+   const im=entry.image=new Image();
+   im.onerror=()=>{
+    entry.image=null;
+    entry.retryAt=performance.now()+entry.delay;
+    entry.delay=Math.min(30000,entry.delay*2);
+   };
+   im.src=url;
+  }
+  // Sprite processing caches the first draw. WebP dimensions can arrive before the pixels.
+  const im=entry.image;
+  return im?.complete&&im.naturalWidth&&im.naturalHeight?im:null;
  }
  function art(name,x,y,w,h,cover=false){
   if(!name)return;
