@@ -258,6 +258,7 @@ function render(g) {
       const label=node('span','answer-label');label.append(node('b','answer-number',String(i+1)),node('span','answer-text',text));
       option.append(label);
       if (g.roundResult) option.append(node('strong', 'answer-count', `${g.roundResult.answerCounts[i]} ${correct ? 'correct' : 'wrong'}`));
+      if(g.roundResult?.voterRows)window.VoterPortraits.show(option,g.roundResult.voterRows[i],g.roundResult.answerCounts[i],4);
       $('options').append(option);
     });
     $('speedPodium')?.remove();

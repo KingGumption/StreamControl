@@ -34,6 +34,10 @@ class GameLauncher {
   for(const [key,[min,max]]of Object.entries(fields)){if(values[key]===undefined)continue;const v=Number(values[key]);if(!Number.isInteger(v)||v<min||v>max)throw Error(`${key}: use ${min}–${max}.`);next[key]=v;}
   if(id==='rival'&&values.pacing!==undefined){if(!['host','auto'].includes(values.pacing))throw Error('Unknown round pacing.');next.pacing=values.pacing;}
   if(id==='rival'&&values.deaths!==undefined){if(!['auto','manual'].includes(values.deaths))throw Error('Unknown death counter mode.');next.deaths=values.deaths;}
+  if(id==='boss'&&values.opponent!==undefined){
+   if(!['campaign','random','pumpkin','golem','frost'].includes(values.opponent))throw Error('Unknown opponent.');
+   next.opponent=values.opponent;
+  }
   if(id==='hill'&&values.category!==undefined){const category=String(values.category||'all');if(!['all',...this.hill.topics.map(t=>t.category||'general')].includes(category))throw Error('Unknown Hill category.');next.category=category;}
   if(id==='quiz'&&Array.isArray(values.categories)){if(values.categories.some(c=>!this.quiz.getCatalog().some(x=>x.id===c)))throw Error('Unknown quiz category.');next.categories=values.categories;}
   return next;
@@ -53,12 +57,13 @@ class GameLauncher {
    const defaults=this.preset(id);
    const preset=values===undefined?defaults:{...defaults,...this.settings(id,values)};
    this.compactGame=preset.layout==='compact'&&compactGames.has(id)?id:null;
-   if(Object.hasOwn(audienceNames,id))this.audience.start(id,preset);
+   if(Object.hasOwn(audienceNames,id))this.audience.start(id,{...preset,quick:id==='heist'||id==='rival'});
    else if(id==='quiz')this.quiz.launch(preset);
    else if(id==='hill'){this.hill.categoryFilter=preset.category||'all';this.hill.start();}
    else this.arcade.start(id,preset);
   }
   else if(Object.hasOwn(audienceNames,id)){if(action==='stop')this.audience.stop();else this.audience.act(action,values);}
+  else if(id==='boss'&&action==='room'&&game.campaign)game.campaign.choose(game,values?.room,values?.round);
   else if(action==='stop')game.stop();
   else if(action==='start'){if(id!=='quiz'||this.quiz.phase!=='lobby')throw Error('There is no quiz lobby to start.');this.quiz.next();}
   else if(action==='next'){if(id==='hill')game.finishPhase();else game.next();}
@@ -75,6 +80,7 @@ class GameLauncher {
  }
 }
 const gameLauncher=new GameLauncher({audience:new AudienceGames({
+ resolveAvatar:require('./avatar-resolver').resolveTwitchAvatar,
  theme:()=>getConfigValue('graphics_settings',{}).theme||'classic',
  readDeaths:async()=>(await require('./bridge-hub').bridgeHub.requestObs('ReadGameDeathCounter')).count,
  record:event=>require('./db').addEngagementEvent(event)

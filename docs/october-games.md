@@ -12,11 +12,27 @@ The owner always retains control. Moderator dashboard accounts and verified plat
 
 Open either game in Games and launch it on the shared OBS source. Twitch, YouTube and TikTok messages enter the same vote. Each platform account gets one ballot per voting stage.
 
-**Heist Night.** The crew starts with 100 points. Vote 1�3 to set a GTA rule for each of three jobs. The operator marks success or sends a failed job to Chat Court. Viewers submit one short line with `!defend`. Only the operator can select a submission for broadcast. Chat votes 1 for a pardon or 2 for a fine and a commentary challenge. After the third job, chat banks the pot or risks it for double. Ties favour a pardon and banking.
+**Heist Night** gives chat three stops to bank 500. Type 1 to take 100 or 2 for an even chance of 300 or zero. Each stop leaves earlier loot intact. Ties take 100. A silent round earns nothing.
 
-**Seasonal Rival.** The active Graphics theme picks the opponent: the Grinch at Christmas, the Neon Bandit in Vice City, the Candy Phantom at Spooktober, and the Prize Bandit in Classic. Each death adds one item to the rival�s stash. Chat recovers one for each puzzle won. By default the host opens the next challenge between missions. Auto pacing is also available. The side with the winning haul picks the final on-stream challenge.
+**Seasonal Rival** hides a jewel beneath three cups. Watch the swaps, then type 1, 2 or 3 for the final position. The leading vote chooses the cup. A tie picks randomly between the leaders. The rival takes the round if chat misses or stays silent. Win two of three to claim the match.
 
-Automatic death scoring uses the streaming PC connector and its local counter. The first reading establishes a baseline. A reset does not add deaths. Select manual entry before launch or switch to manual from the live controls if the counter becomes unavailable. Completing either game holds its final score until the operator clears the overlay.
+Both games run automatically and hold the result until cleared. Use Close vote or Next round to speed up a round. Seasonal Rival uses the current theme and requires no external counter.
+
+## Crowd Boss Battle
+
+Choose **Campaign** to start or resume The Road to Midnight. You can still pick an individual boss or Surprise me. Save your preferred mode as default to use it on the next chat launch. Single battles leave your campaign intact.
+
+* At the map, type 1 to visit the Belfry for a potion, 2 to enter the Vault for a 24 HP ward, or 3 to face the boss. Each side room can be cleared once per chapter. The host can choose a room directly. Clearing both opens the gate automatically.
+* In combat, 1 attacks, 2 defends and doubles the next attack, and 3 uses one shared potion. Wards block boss damage automatically. A defeated party retries the chapter with full health, two potions and its blessings.
+* A boss win restores up to 35 HP before bonuses. Between chapters, choose Ember for +6 damage, Iron to block 3 more damage per hit or Bloom for +10 recovery and healing. Blessings stack for the campaign.
+* Every accepted ballot earns one contribution point when the vote settles. Backing the chosen combat action earns another. The final victory unlocks the crown for future campaigns.
+* Stop to leave the overlay. Progress is saved after each settled vote. Resume starts the pending turn with a fresh clock. The streamer can let the game run automatically.
+
+### Midnight music and cutscenes
+
+The first vote includes an extra 4.2 seconds for the opening scene. Room arrivals and blessing transitions play between votes. When the second side room opens the gate automatically, the reward and guardian introduction share a 7.4 second reveal. The next combat turn gets its full voting time.
+
+Boss Battle plays original local music. The map, side rooms, four guardians and both endings have separate cues. In OBS overlay setup, set Overlay volume for the master level and Boss music level for the score. For example, `/games?volume=30&music=45` plays music at 45% of the master level. Use `music=0` for effects only or `muted=1` for silence. Use a single audible Games source to avoid doubling the soundtrack.
 
 ## Chat commands
 
@@ -40,11 +56,11 @@ All games, including Quiz and King of the Hill, use one transparent-when-idle OB
 | ID | Rules |
 |---|---|
 | snacks | British snacks and sweets versus world snacks and sweets. Vote 1 or 2. Each unique matchup displays country of origin. A round win adds one team point; ties and empty rounds score neither side. Highest team score wins the match; equal scores draw. |
-| escape | Vote 1–3 on an authored haunted-house scenario. Majority selects the route; ties are randomly resolved. Collect at least one escape clue per configured round while retaining courage to escape together. |
+| escape | Vote 1 or 2. The majority picks the route, with a random pick on a tie. Safe choices earn a key. Collect keys in half the configured rounds, rounded up, to escape. Empty rounds earn nothing. |
 | higher | A playing card is shown. Ace is low and king is high. Vote 1 for higher or 2 for lower. The next card cannot be equal. Each correct player earns one point. |
 | split | Choose 1 or 2. The smaller non-empty group earns one point each. Equal groups or everyone picking one side gives no points. Scores decide the leaderboard. |
 | boss | Type attack, defend or heal. The highest vote selects the team action. Defeat the boss before the team runs out of health. |
-| number | One guess from 1–100 per player per round. Reveal tightens the range around the secret number. All exact guesses in the winning round share the win. |
+| number | One guess from 1–100 per player per round. After a miss, keep the half containing the target and remove numbers ruled out by guesses. Empty rounds leave the range unchanged. All exact guesses in the winning round share the win. |
 
 Snack origins describe product origins, not current factory locations or company ownership. The initial bank has 12 British entries and 10 international entries, enough for a maximum-length match without repeating either side. Sources are recorded for each entry in `src/snack-bank.json`, using manufacturer histories including [Tunnock’s](https://www.tunnock.co.uk/about-us/), [Swizzels](https://swizzels.com/about/our-history/), [Pocky](https://www.pocky.com/about/), [Haribo](https://www.haribo.com/en/about-us/history) and [Calbee](https://www.calbee.co.jp/en/corporate/history/product.php).
 
@@ -76,7 +92,7 @@ Only the authenticated owner’s test route can bypass live status. Sending `isT
 
 ## Arcade presentation and audio
 
-The shared `/games` source still uses a 1080 x 640 canvas. Arcade games now have illustrated stages, animated choices, countdown cues and result reveals. Boss Battle randomly selects the Pumpkin King, Frost Wyrm or Candy Golem. Each illustrated boss has a six-pose transparent sprite atlas: idle, windup, attack, recoil, guard and defeat. Three attack effects distinguish slams, projectiles and sweeps. A full arena replaces the former three-card battle layout, with a chat party opposite the boss, separate health bars, live move counts and compact commands. Combat animations show the server's existing damage totals; game balance is unchanged.
+The shared `/games` source still uses a 1080 x 640 canvas. Arcade games now have illustrated stages, animated choices, countdown cues and result reveals. Boss Battle uses the selected opponent or draws one at random. The pig and the boss react to the actual turn result. A full-health heal saves the potion.
 
 Snack Wars serves real product photographs from local WebP files, with origin labels. Sources and credits are recorded in `public/snack-art/manifest.json`. Open Food Facts contributor photos retain their CC BY-SA 3.0 attribution; manufacturer images and packaging belong to their respective owners. Images were resized/compressed, not generated. The game scenes use vector artwork and CSS scenery; the boss and adventurer art uses generated, stylised ink-and-cel-shaded sprites. Arcade audio is synthesised locally.
 

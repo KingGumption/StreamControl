@@ -98,7 +98,11 @@
     const pins=Array.from({length:5},(_,i)=>guessing ? rows.find(row=>row.marks[i]==='exact')?.word[i] || '·' : game.answer?.[i] || '·');
     const example = examples.find(word => !rows.some(row => row.word === word));
     endsAt=game.endsAt;tick();
-    if(compact){drawDecoder(game,pins,example);return;}
+    if(compact){
+      drawDecoder(game,pins,example);
+      window.VoterPortraits.show(byId('decoder-ballot'),game.voterRows?.[0],lead?.votes,3);
+      return;
+    }
     const pinKey=round+':'+pins.join('');
     if(pinKey!==lastPins){
       lastPins=pinKey;
@@ -119,9 +123,11 @@
     byId('votes').textContent = !guessing ? 'Solved ' + (game.streak || 0) + ' in a row'
       : lead ? lead.votes + (lead.votes === 1 ? ' vote' : ' votes') + (runnerUp ? ' · ' + runnerUp.word + ' has ' + runnerUp.votes : '')
       : 'Send a five-letter word in chat.';
+    window.VoterPortraits.show(byId('signal'),game.voterRows?.[0],lead?.votes,4);
+    window.VoterPortraits.show(byId('votes'),game.voterRows?.[1],runnerUp?.votes,3);
     byId('hint').textContent = guessing && game.clue ? 'Clue: ' + game.clue : '';
-    byId('command').textContent = guessing ? 'Type ' + example : phase === 'completed' ? 'Game complete' : 'Next vault incoming';
-    byId('instruction').textContent = guessing ? 'Chat’s top word locks in' : round + ' / ' + rounds + ' vaults played';
+    byId('command').textContent = guessing ? 'Type 5 letters · e.g. ' + example : phase === 'completed' ? 'Game complete' : 'Next vault incoming';
+    byId('instruction').textContent = guessing ? 'Top word locks in · Solve early for more points' : round + ' / ' + rounds + ' vaults played';
     cabinet.style.setProperty('--angle', (round * 30 + used * 60) + 'deg');
     drawBoard(rows,attemptLimit,guessing,round);
   }

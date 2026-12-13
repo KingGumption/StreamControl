@@ -6,6 +6,7 @@
   if(params.get('muted')==='1')forward.set('muted','1');
   if(params.has('volume')&&Number.isFinite(Number(params.get('volume'))))forward.set('volume',String(Math.max(0,Math.min(100,Number(params.get('volume'))))));
 
+  if(params.has('music')&&Number.isFinite(+params.get('music')))forward.set('music',String(Math.max(0,Math.min(100,+params.get('music')))));
   const path=location.pathname.replace(/\/$/,'');
   const view=path==='/games/corner'?'corner':path==='/games/full'?'full':'combined';
   host.dataset.view=view;

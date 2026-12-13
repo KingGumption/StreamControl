@@ -4,20 +4,20 @@
   const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
   const settings={quiz:['/admin/quiz','Quiz settings'],hill:['/admin/king-of-the-hill','Hill settings']};
   const copy={
-    word:['Word puzzle · Corner play','Type a five-letter word in chat. The most popular guess goes on the board. Crack the vault in fewer tries for more points.'],
-    heist:['Crew vote','Chat picks the rules for three GTA jobs. If a job goes wrong, Chat Court hears the defence and delivers a verdict.'],
-    rival:['Seasonal challenge','Every in-game death gives the rival one item. Win chat challenges to recover the loot and choose the finale. Christmas brings out the Grinch.'],
-    quiz:['Elimination','Players join with !join and answer 1–4. Use a pass to skip a question or answer correctly to stay in.'],
-    hill:['Head to head','Chat votes between two challengers. The winner stays to face the next one.'],
-    escape:['Co-operative','Vote on the next move and collect clues before the group runs out of courage.'],
-    higher:['Card game · Corner play','Predict whether the next card will be higher or lower.'],
-    split:['Minority vote · Corner play','Vote for one of two options. Players on the smaller side score.'],
-    boss:['Co-operative','Chat chooses an attack, defence or heal each turn to defeat the boss.'],
-    number:['Guessing game · Corner play','Guess the secret number from 1 to 100 using the clues.'],
-    snacks:['Head to head','Vote in a snack showdown: Britain versus the world.']
+    word:['Word puzzle · Corner play',"Crack the vault in six tries. Earlier solves score more points. Send a five-letter word. The most popular guess gets tested. Launch once. A clue appears after three misses."],
+    heist:['Crew vote',"Bank 500 in three stops. Vote 1 for 100 or 2 for a 50/50 shot at 300. Banked loot stays safe. Runs automatically."],
+    rival:['Seasonal challenge',"Follow the jewel under three moving cups. Vote 1, 2 or 3 for its final position. Win two rounds to beat the rival. Runs automatically."],
+    quiz:['Elimination',"Survive the scholar’s elimination trial and claim a place on the winners board. Send !join in the lobby, then 1–4 or pass. Let the lobby count down. Answers stay hidden until the reveal."],
+    hill:['Head to head',"Choose a topic and crown the last contender standing. Vote by number. The winner faces the next challenger. Launch once. The champion appears after the final duel."],
+    escape:['Co-operative',"Find enough keys to escape the haunted house before the last room. Read the clue and vote 1 or 2 for the safer route. The majority leads the party. Watch the key counter."],
+    higher:['Card game · Corner play',"Read the raven’s deck and finish top of the leaderboard. Type 1 for higher or 2 for lower. Each correct call earns a point. Ace is low. Equal ranks are redrawn automatically."],
+    split:['Minority vote · Corner play',"Outguess the crowd to earn a point on the smaller side. Vote 1 or 2. Ties and unanimous votes score nothing. Let chat bluff. Votes stay hidden until the reveal."],
+    boss:['Co-operative',"Campaign or single battle. Chat chooses rooms, collects loot and earns upgrades on the way to the Hollow Regent. Type 1, 2 or 3."],
+    number:['Guessing game · Corner play',"Beat the detective to the secret number and get your name on the reveal. Send one number inside the range each round. The range shrinks after a miss. A correct guess ends the hunt."],
+    snacks:['Head to head',"Settle the snack rivalry between Britain and the world. Type 1 for Britain or 2 for the world. Win the most rounds. Launch and let the matchups roll. The scoreboard keeps the tally."]
   };
   const route=id=>'/admin/games/quick?game='+encodeURIComponent(id);
-  const art={heist:'stage-art/heist-keyart.webp',rival:'stage-art/rival-keyart.webp',quiz:'stage-art/quiz-keyart.webp',hill:'stage-art/hill-keyart.webp',escape:'stage-art/haunted-hall.webp',higher:'stage-art/higher-keyart.webp',split:'stage-art/split-stage.webp',boss:'stage-art/boss-keyart.webp',number:'game-art/number.svg',snacks:'stage-art/snacks-keyart.webp',word:'stage-art/vault-room.webp'};
+  const art={heist:'map',rival:'bridge',quiz:'scholar',hill:'summit',escape:'door',higher:'dealer',split:'duel',boss:'sky',number:'dial',snacks:'shop',word:'vault'};
   function label(tile,game,current,writable){
     tile.card.dataset.current=String(current);tile.badge.hidden=!current;
     tile.open.textContent=!writable?'View settings':current?'Open game controls':'Prepare game';
@@ -37,7 +37,7 @@
       titles.append(type,make('h3',game.name));
       head.append(titles);
       if(art[game.id]){
-        const image=make('img','','game-thumbnail');image.loading='lazy';image.alt='';image.src='/assets/'+art[game.id];head.append(image);
+        const image=make('img','','game-thumbnail');image.loading='lazy';image.alt='';image.src='/assets/story/ink/'+art[game.id]+'.webp';head.append(image);
       }
       card.append(head,make('p',copy[game.id]?.[1]||game.help||'','game-description'),actions);
       tiles.set(game.id,{card,open,badge,name:game.name});cards.push(card);

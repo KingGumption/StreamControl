@@ -1,3 +1,4 @@
+const portraits = require('./voter-portraits');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 const { controlVersion } = require('./game-control');
@@ -115,7 +116,9 @@ class QuizGame {
         this.track('player_eliminated', p);
       }
     }
-    this.roundResult = { answerCounts, missed, passed, passedPlayers, podium, eliminated, winnerRunEnded, milestones };
+    const voterRows = answerCounts.map((_,i) => [...this.players.values()].filter(p=>p.answer===i)
+      .sort((a,b)=>a.answerOrder-b.answerOrder).slice(-portraits.limit).map(portraits.portrait));
+    this.roundResult = { voterRows, answerCounts, missed, passed, passedPlayers, podium, eliminated, winnerRunEnded, milestones };
     this.track('round_completed', null, { survivors: this.survivors().length, answerCounts, correctAnswer:q.answer, missed, eliminated: eliminated.length });
     this.phase = this.survivors().length === 0 || winnerRunEnded ? 'completed' : 'reveal';
     if (this.phase === 'reveal') {
@@ -169,6 +172,7 @@ class QuizGame {
       else return true;
       p.passed=true; this.track('pass_used',p,{remaining:p.freePass+p.bonusPass}); return true;
     }
+    if(!p.profileImageUrl)p.profileImageUrl=safeProfileImage(event.user.profileImageUrl);
     p.responseMs=Math.max(0,this.now()-this.questionStartedAt); p.answerOrder=++this.submissionSequence;
     p.answer = /[1-4]/.test(value) ? Number(value) - 1 : value.charCodeAt(0) - 97;
     this.track('answer_submitted', p, { responseMs:p.responseMs,inGrace:this.now()>=this.deadline }); return true;

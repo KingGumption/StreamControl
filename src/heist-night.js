@@ -1,3 +1,4 @@
+const portraits = require('./voter-portraits');
 'use strict';
 
 const JOBS = [
@@ -103,6 +104,7 @@ class HeistNight {
     this.prompt=prompt;
     this.options=options;
     this.votes=options.map(()=>0);
+    this.portraits=new Map();
     this.ballots.clear();
     this.defences.clear();
     this.endsAt=timed?this.now()+this.seconds*1000:null;
@@ -199,6 +201,7 @@ class HeistNight {
       if(!match || Number(match[1])>this.options.length) return false;
       if(this.ballots.has(key) || this.ballots.size>=2000) return true;
       this.ballots.add(key);
+      portraits.remember(this,Number(match[1])-1,event);
       this.votes[Number(match[1])-1]++;
     }
     this.emit();
@@ -213,7 +216,7 @@ class HeistNight {
 
   getState() {
     const actions=(PHASE_ACTIONS[this.phase]||[]).map(([id,label])=>({id,label}));
-    return {phase:this.phase,title:this.title,prompt:this.prompt,options:[...this.options],votes:[...this.votes],
+    return {phase:this.phase,title:this.title,prompt:this.prompt,options:[...this.options],voterRows:portraits.rowsFor(this,this.options.map((_,i)=>i)),votes:[...this.votes],
       endsAt:this.endsAt,actions,round:this.round,rounds:JOBS.length,pot:this.pot,banked:this.banked,
       job:this.job?{...this.job}:null,selectedDefence:this.selectedDefence,consequence:this.consequence,result:this.result};
   }

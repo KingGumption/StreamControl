@@ -102,3 +102,13 @@ test('streamer control commands survive Streamer.bot self-message filtering with
   assert.equal(event.user.roles.includes('broadcaster'),false);
  }
 });
+
+test('boss selection reaches the encounter and rejects unknown presets',()=>{
+ const {launcher,arcade}=fixture(),actor={role:'owner'};
+ for(const opponent of ['pumpkin','golem','frost']){
+  launcher.action('launch','boss',actor,{opponent});
+  assert.equal(arcade.getState().boss.id,opponent);
+  launcher.action('stop','boss',actor);
+ }
+ assert.throws(()=>launcher.settings('boss',{opponent:'missing'}),/Unknown opponent/);
+});

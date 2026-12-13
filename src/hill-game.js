@@ -1,3 +1,4 @@
+const portraits = require('./voter-portraits');
 const { EventEmitter } = require('node:events');
 const crypto = require('node:crypto');
 const { controlVersion } = require('./game-control');
@@ -233,6 +234,7 @@ class HillGame {
     now = () => Date.now(),
     schedule = setTimeout,
     cancel = clearTimeout,
+    resolveAvatar = null,
     recordEvent = null,
   } = {}) {
     this.topics = topics; this.recentTopics=[]; this.categoryFilter='all';
@@ -245,6 +247,7 @@ class HillGame {
     this.now = now;
     this.schedule = schedule;
     this.cancel = cancel;
+    this.resolveAvatar = resolveAvatar;
     this.recordEvent = recordEvent;
     this.emitter = new EventEmitter();
     this.emitter.setMaxListeners(50);
@@ -254,6 +257,7 @@ class HillGame {
     this.phase = 'idle';
     this.options = [];
     this.voters = new Set();
+    this.portraits = new Map();
     this.counts = [0, 0];
     this.platformCounts = [{}, {}];
     this.round = 0;
@@ -285,6 +289,7 @@ class HillGame {
     this.phase = 'idle';
     this.options = [];
     this.voters.clear();
+    this.portraits = new Map();
     this.counts = [0, 0];
     this.platformCounts = [{}, {}];
     this.round = 0;
@@ -324,6 +329,7 @@ class HillGame {
     if (this.voters.has(voterKey)) return true;
     this.voters.add(voterKey);
     const optionIndex = Number(match[1]) - 1;
+    portraits.remember(this, optionIndex, event);
     this.counts[optionIndex] += 1;
     this.platformCounts[optionIndex][platform] = (this.platformCounts[optionIndex][platform] || 0) + 1;
     this.track('vote', {
@@ -436,6 +442,7 @@ class HillGame {
     this.phase = 'champion';
     this.options = [this.king];
     this.voters.clear();
+    this.portraits = new Map();
     this.counts = [0, 0];
     this.platformCounts = [{}, {}];
     this.endsAt = this.now() + this.championDurationMs;
@@ -448,6 +455,7 @@ class HillGame {
     this.phase = phase;
     this.options = options;
     this.voters.clear();
+    this.portraits = new Map();
     this.counts = [0, 0];
     this.platformCounts = [{}, {}];
     this.endsAt = this.now() + durationMs;
@@ -486,6 +494,7 @@ class HillGame {
       acceptUntil: ['topic','battle'].includes(this.phase) && this.endsAt ? new Date(this.endsAt + 2000).toISOString() : null,
       endsAt: this.endsAt ? new Date(this.endsAt).toISOString() : null,
       totalVotes,
+      voterRows: portraits.rowsFor(this,[0,1]),
       kingStreak:this.kingStreak||0,
       timings: {
         topicSeconds: this.topicDurationMs / 1000,
@@ -610,6 +619,7 @@ function validRoundCount(value) {
 
 const savedTimings = getHillGameTimings();
 const hillGame = new HillGame({
+  resolveAvatar: require('./avatar-resolver').resolveTwitchAvatar,
   topicDurationMs: savedTimings.topicSeconds * 1000,
   roundDurationMs: savedTimings.roundSeconds * 1000,
   championDurationMs: savedTimings.championSeconds * 1000,

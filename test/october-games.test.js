@@ -28,7 +28,7 @@ test('number hunt bounds shrink correctly, exact guesses win together, target re
  const f=fixture();f.game.start('number');const target=f.game.target;assert.equal(f.game.getState().target,undefined);f.game.handleChatEvent(chat('a',String(target-1)));f.game.handleChatEvent(chat('b',String(target+1)));f.game.resolve();assert.equal(f.game.low,target);assert.equal(f.game.high,target);f.game.next();f.game.handleChatEvent(chat('a',String(target)));f.game.handleChatEvent(chat('b',String(target)));f.game.resolve();assert.equal(f.game.phase,'completed');assert.equal(f.game.result.success,true);assert.equal(f.game.getState().leaderboard.length,2);
 });
 test('escape has a achievable cooperative win and failure, boss can be beaten with coordinated attacks',()=>{
- const f=fixture();f.game.start('escape',{rounds:3});for(let i=0;i<3&&f.game.phase!=='completed';i++){f.game.handleChatEvent(chat('a',String(f.game.effects.indexOf(2)+1)));f.game.resolve();if(f.game.phase!=='completed')f.game.next();}assert.equal(f.game.result.success,true);
+ const f=fixture();f.game.start('escape',{rounds:3});for(let i=0;i<3&&f.game.phase!=='completed';i++){f.game.handleChatEvent(chat('a',String(f.game.safeRoute+1)));f.game.resolve();if(f.game.phase!=='completed')f.game.next();}assert.equal(f.game.result.success,true);
  f.game.start('boss',{rounds:5});for(const move of ['2','1','2','1','1','1']){f.game.handleChatEvent(chat('p',move));f.game.resolve();if(f.game.phase!=='completed')f.game.next();}assert.equal(f.game.phase,'completed');assert.equal(f.game.result.success,true);
 });
 test('one-step quiz waits for joining, starts once, closes empty lobbies and manual start cancels countdown',()=>{
@@ -59,7 +59,13 @@ test('Polaroid rejects offline, unknown and forged test flags before enqueue; ow
  await r.enqueueOwnerTest('Owner');assert.equal(captures,1);obs.call=async()=>({});await assert.rejects(r.enqueueRedemption('Viewer'),/must be live/);obs.call=async()=>({outputActive:true});await r.enqueueRedemption('Viewer');assert.equal(captures,2);
 });
 test('queued Polaroids are discarded when stream ends, even if it starts again',async()=>{
- const obs=new EventEmitter();obs.call=async()=>({outputActive:true});const r=new PolaroidRuntime({config:{obs:{},streamerBot:{},discord:{},polaroid:{showProfilePicture:false}},obs});r.state.obsConnected=true;r.state.processing=true;let capture=false;r.captureCameraSource=async()=>{capture=true;};const waiting=r.enqueueRedemption('Viewer');await new Promise(setImmediate);assert.equal(r.queue.length,1);obs.emit('StreamStateChanged',{outputActive:false});obs.emit('StreamStateChanged',{outputActive:true});r.state.processing=false;void r.runQueue();await assert.rejects(waiting,/stream ended/);assert.equal(capture,false);
+ const obs=new EventEmitter();obs.call=async()=>({outputActive:true});const r=new PolaroidRuntime({config:{obs:{},streamerBot:{},discord:{},polaroid:{showProfilePicture:false}},obs});r.state.obsConnected=true;r.state.processing=true;let captures=0;
+ r.captureCameraSource=async()=>{captures++;};
+ const waiting=r.enqueueRedemption('Viewer');await new Promise(setImmediate);assert.equal(r.queue.length,1);
+ assert.equal(captures,1,'camera freezes at redemption');
+ obs.emit('StreamStateChanged',{outputActive:false});obs.emit('StreamStateChanged',{outputActive:true});r.state.processing=false;void r.runQueue();await assert.rejects(waiting,/stream ended/);
+ assert.equal(captures,1,'no new capture after restart');
+ assert.equal(r.queue.length,0);
 });
 test('connector checks live state locally immediately before photo, while owner test is explicit',async()=>{
  const obs=new EventEmitter();let captured=0;obs.call=async method=>method==='GetStreamStatus'?{outputActive:false}:(captured++,{imageData:'photo'});const c=new ConnectorRuntime({config:{},obs});c.obsConnected=true;const sent=[];c.send=m=>sent.push(m);

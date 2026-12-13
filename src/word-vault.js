@@ -1,3 +1,4 @@
+const portraits = require('./voter-portraits');
 'use strict';
 
 // Each hand-written vault pairs a five-letter word with
@@ -89,7 +90,7 @@ class WordVault {
  }
  openBallot(){
   this.ballotId++;
-  this.ballots=new Set();this.tally=new Map();
+  this.portraits=new Map();this.ballots=new Set();this.tally=new Map();
   this.arm(this.seconds);
   this.publish();
  }
@@ -120,7 +121,7 @@ class WordVault {
   this.streak=this.solved?this.streak+1:0;
   if(this.solved)this.score+=(7-this.rows.length)*100+50*(this.streak-1);
   this.phase=this.round===this.rounds?'completed':'reveal';
-  this.tally.clear();this.ballots.clear();
+  this.portraits=new Map();this.tally.clear();this.ballots.clear();
   if(this.phase==='reveal')this.arm(10);else this.disarm();
   this.publish();
  }
@@ -137,6 +138,7 @@ class WordVault {
   if(this.now()>=this.endsAt){this.advance();return true;}
   const key=JSON.stringify([event.platform,String(id).toLowerCase()]);
   if(this.ballots.has(key)||this.ballots.size>=10000||this.rows.some(row=>row.word===word))return true;
+  portraits.remember(this,word,event);
   this.ballots.add(key);this.tally.set(word,(this.tally.get(word)||0)+1);
   this.publish();return true;
  }
@@ -145,7 +147,7 @@ class WordVault {
   const guessing=this.phase==='guessing';
   const candidates=this.candidates().slice(0,5);
   return {phase:this.phase,name:'Word Vault',title:'Word Vault',prompt:guessing?'Type a five-letter word in chat. The most popular word goes on the board.':this.solved?'Vault cracked!':'The vault held.',
-   round:this.round,rounds:this.rounds,ballotId:this.ballotId,endsAt:this.endsAt,options:[],votes:[this.ballots.size],candidates,
+   round:this.round,rounds:this.rounds,ballotId:this.ballotId,endsAt:this.endsAt,options:[],votes:[this.ballots.size],candidates,voterRows:portraits.rowsFor(this,candidates.map(c=>c.word)),
    rows:this.rows.map(row=>({...row,marks:[...row.marks]})),attemptLimit:6,score:this.score,streak:this.streak,
    clue:this.rows.length>=3?this.puzzle[1]:null,answer:guessing?null:this.puzzle[0],solved:this.solved,
    actions:this.phase==='completed'?[]:[{id:'next',label:guessing?'Lock in leading word':'Open next vault'}]};

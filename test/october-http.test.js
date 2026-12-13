@@ -20,6 +20,21 @@ test('persistent moderator switch, owner-only tests/device keys, device revocati
  assert.deepEqual(await(await call('/games/state')).json(),{active:'snacks'});
  await call('/admin/moderators/handoff',{enabled:false},owner);assert.equal((await call('/admin/games/action',{action:'stop',game:'snacks'},mod)).status,403);assert.equal(arcadeGames.phase,'completed');await call('/admin/games/action',{action:'stop',game:'snacks'},owner);
  assert.deepEqual(await(await call('/games/state')).json(),{active:null});
+ assert.equal((await call('/admin/games/preset',{game:'boss',values:{opponent:'frost'}},owner)).status,200);
+ assert.equal((await (await call('/admin/games/state',undefined,owner)).json()).presets.boss.opponent,'frost');
+ await call('/admin/games/action',{action:'launch',game:'boss'},owner);
+ assert.equal(arcadeGames.boss.id,'frost');
+ await call('/admin/games/action',{action:'stop',game:'boss'},owner);
+ for(const game of ['heist','rival']){
+  let state=await (await call('/admin/games/action',{action:'launch',game},owner)).json();
+  for(let i=0;i<5;i++){
+   assert.equal(state.audience.quick,true);
+   assert.equal(state.audience.actions[0].id,'next');
+   state=await (await call('/admin/games/action',{action:'next',game,values:{turn:state.audience.turn}},owner)).json();
+  }
+  assert.equal(state.audience.phase,'completed');
+  await call('/admin/games/action',{action:'stop',game},owner);
+ }
  const {token}=await(await call('/admin/games/device-token',{},owner)).json();assert.equal((await call('/api/games/action',{action:'launch',game:'snacks'})).status,401);assert.equal((await call('/api/games/action',{action:'launch',game:'snacks'},null,token)).status,200);await call('/api/games/action',{action:'stop',game:'snacks'},null,token);await call('/admin/games/device-token/revoke',{},owner);assert.equal((await call('/api/games/action',{action:'launch',game:'snacks'},null,token)).status,401);
  for(const url of ['/games','/games/full','/games/corner','/assets/games-overlay.js','/chat-games','/quiz?theme=halloween','/king-of-the-hill?theme=ghost','/assets/seasonal-theme.css'])assert.equal((await call(url)).status,200,url);assert.equal((await call('/assets/games-quick.html')).status,404);
 });

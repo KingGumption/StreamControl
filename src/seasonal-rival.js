@@ -1,3 +1,4 @@
+const portraits = require('./voter-portraits');
 'use strict';
 
 const FLAVOURS = {
@@ -85,6 +86,7 @@ class SeasonalRival {
     this.clearClock();
     this.phase = 'idle';
     this.winner = this.finalIndex = null;
+    this.portraits=new Map();
     this.voters.clear();
     this.votes = [];
     this.round = this.rounds = this.recovered = this.sack = this.deaths = 0;
@@ -100,6 +102,7 @@ class SeasonalRival {
   enter(phase, seconds, choices) {
     this.clearClock();
     this.phase = phase;
+    if(this.phase!=='reveal')this.portraits=new Map();
     this.voters.clear();
     this.votes = Array(choices).fill(0);
     if (seconds == null) return;
@@ -178,6 +181,7 @@ class SeasonalRival {
     const key = JSON.stringify([event.platform, String(identity).toLowerCase()]);
     if (this.voters.has(key) || this.voters.size >= 10000) return true;
     this.voters.add(key);
+    portraits.remember(this,Number(String(event.text).trim())-1,event);
     this.votes[Number(String(event.text).trim()) - 1]++;
     this.emit();
     return true;
@@ -195,7 +199,7 @@ class SeasonalRival {
     const f = FLAVOURS[theme];
     const state = {phase:this.phase, theme, title:f.title, rivalName:f.rival, lootName:f.loot, stashName:f.stash,
       round:this.round, rounds:this.rounds, pacing:this.pacing || 'host', sack:this.sack, recovered:this.recovered, deaths:this.deaths,
-      winner:this.winner, endsAt:this.endsAt, options:[], votes:[...this.votes], prompt:'', result:'', finalChallenge:'', actions:[]};
+      winner:this.winner, endsAt:this.endsAt, options:[], voterRows:portraits.rowsFor(this,this.votes.map((_,i)=>i)), votes:[...this.votes], prompt:'', result:'', finalChallenge:'', actions:[]};
     const finale = this.winner === 'rival' ? f.rivalFinals : f.chatFinals;
     if (this.finalIndex != null) state.finalChallenge = finale[this.finalIndex];
     if (this.phase === 'challenge' || this.phase === 'reveal') {

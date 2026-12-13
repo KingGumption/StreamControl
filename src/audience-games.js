@@ -3,11 +3,12 @@ const {randomUUID}=require('node:crypto');
 const {HeistNight}=require('./heist-night');
 const {SeasonalRival}=require('./seasonal-rival');
 
+const {QuickChallenge}=require('./quick-challenges');
 const {WordVault}=require('./word-vault');
 const audienceNames={heist:'Heist Night',rival:'Seasonal Rival',word:'Word Vault'};
 
 class AudienceGames {
- constructor({theme=()=>null,readDeaths,record=()=>{}}={}){
+ constructor({theme=()=>null,readDeaths,record=()=>{},resolveAvatar=null}={}){
   this.events=new EventEmitter();
   this.events.setMaxListeners(0);
   this.theme=theme;
@@ -15,6 +16,9 @@ class AudienceGames {
   this.record=record;
   const publish=()=>this.changed();
   this.games={heist:new HeistNight({publish}),rival:new SeasonalRival({publish,theme:()=>this.currentTheme}),word:new WordVault({publish})};
+  this.hosted={...this.games};
+  this.quick=Object.fromEntries(['heist','rival'].map(id=>[id,new QuickChallenge(id,{publish,theme:()=>this.currentTheme})]));
+  for(const game of [...Object.values(this.games),...Object.values(this.quick)])game.resolveAvatar=resolveAvatar;
   this.active=null;
  }
  subscribe(fn){this.events.on('update',fn);return ()=>this.events.off('update',fn);}
@@ -42,10 +46,11 @@ class AudienceGames {
   this.currentTheme=this.theme();
   this.active=id;this.phase=null;this.turnKey=null;this.run=randomUUID();
   this.counterStatus=null;this.previousDeaths=null;
+  this.games[id]=settings.quick&&this.quick[id]||this.hosted[id];
   try{this.games[id].start(settings);}
   catch(error){this.stop(false);throw error;}
   this.track('game_started');
-  if(id==='rival'&&settings.deaths!=='manual'&&this.readDeaths){
+  if(id==='rival'&&!settings.quick&&settings.deaths!=='manual'&&this.readDeaths){
    this.counterStatus='Connecting to death counter';
    void this.pollDeaths(this.run);
   }
@@ -82,9 +87,10 @@ class AudienceGames {
  chat(event){
   const game=this.games[this.active];
   if(!game)return false;
-  const before=game.getState().votes?.reduce((a,b)=>a+b,0)||0;
+  const count=state=>state.submitted??state.votes?.reduce((a,b)=>a+b,0)??0;
+  const before=count(game.getState());
   const handled=game.chat(event);
-  if(handled&&(game.getState().votes?.reduce((a,b)=>a+b,0)||0)>before)this.track('vote',event);
+  if(handled&&count(game.getState())>before)this.track('vote',event);
   return handled;
  }
  track(eventType,event={}){

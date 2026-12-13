@@ -48,6 +48,16 @@ function buttons() {
   $('next').disabled=!enabled || !live || !nextLabel;
   if(nextLabel) $('next').textContent=nextLabel;
   audienceControls(enabled);
+  const room=$('roomControls'),arc=state?.arcade;
+  room.replaceChildren();
+  if(live==='boss'&&arc?.phase==='question'&&arc.campaign?.scene==='map'){
+    ['Belfry · Potion','Vault · Shield','Boss gate'].forEach((name,i)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=name;
+      b.disabled=!enabled||arc.campaign.cleared.includes(i);
+      b.onclick=()=>run(()=>api('games/action',{game:'boss',action:'room',values:{room:i,round:arc.round}}),'Room selected.');
+      room.append(b);
+    });
+  }
   for(const id of ['mods','createToken','revokeToken']) $(id).disabled=busy || state?.user.role!=='owner';
 }
 let controlSignature='';
@@ -93,6 +103,20 @@ function field(name,title,value,min,max) {
 function fields() {
   const id=$('presetGame').value, preset=state.presets[id]||{}, holder=$('fields');
   holder.replaceChildren();
+  const advice={
+    quiz:'Open the lobby and let chat join with !join. Questions run automatically. The survivor keeps playing until a miss.',
+    hill:'Vote 1 or 2. The winner stays on. Stop after the crown to prevent another tournament.',
+    boss:'Chat votes 1, 2 or 3. Defend to power up an attack. The party starts with two shared potions.',
+    higher:'Ace is low. Each correct call is worth one point. Watch the leaders between draws.',
+    split:'Only the smaller side earns a point. Ballots stay hidden until the reveal.',
+    number:'One guess per viewer per round. The range narrows until someone finds the number or time runs out.',
+    escape:'Read the room clue aloud. Chat chooses the route and earns a key for each safe room.',
+    snacks:'Chat picks Britain or the world. The team with the most round wins takes the title.',
+    rival:'Follow the jewel. Chat votes 1, 2 or 3 for the final cup. Win two rounds to beat the rival. Runs automatically.',
+    word:'Chat sends five-letter words. The leading word goes on the board. Faster solves earn more points.',
+    heist:'Bank 500 in three stops. Chat picks 1 for 100 or 2 for a 50/50 shot at 300. Runs automatically.'
+  };
+  if(advice[id]){const help=document.createElement('p');help.textContent=advice[id];help.style.gridColumn='1 / -1';holder.append(help)}
   if(!id)return;
   if(id==='word'){
     holder.append(field('rounds','Vaults to crack',preset.rounds??3,1,10),
@@ -114,21 +138,19 @@ function fields() {
     holder.append(label);
   }else if(id==='heist'||id==='rival'){
     holder.append(field('seconds','Seconds for chat to respond',preset.seconds??20,10,60));
-    if(id==='rival'){
-      holder.append(field('rounds','Challenges before the finale',preset.rounds??3,1,10));
-      const label=document.createElement('label'), select=document.createElement('select');
-      const pacing=document.createElement('label'), pace=document.createElement('select');pacing.textContent='Between challenges';pace.name='pacing';
-      pace.add(new Option('Wait for me between missions','host'));pace.add(new Option('Start the next challenge automatically','auto'));
-      pace.value=preset.pacing||'host';pacing.append(pace);holder.append(pacing);
-      label.textContent='Count in-game deaths';select.name='deaths';
-      select.add(new Option('From the PC death counter','auto'));select.add(new Option('Manually in game controls','manual'));
-      select.value=preset.deaths||'auto';label.append(select);holder.append(label);
-    }else{
-      const note=document.createElement('p');note.textContent='After each of the three jobs, mark the outcome here. A failed job opens Chat Court.';holder.append(note);
-    }
   }else if(id==='boss'){
+    const picks=document.createElement('fieldset');
+    picks.style.gridColumn='1 / -1';
+    const title=document.createElement('legend');title.textContent='Choose your boss';picks.append(title);
+    for(const [key,name] of [['campaign','Campaign · Start / resume'],['pumpkin','Pumpkin King'],['frost','Frost Wyrm'],['golem','Candy Golem'],['random','Surprise me']]){
+      const label=document.createElement('label'),input=document.createElement('input');
+      input.type='radio';input.value=key;input.name='opponent';input.checked=key===(preset.opponent||'campaign');
+      input.style.width='auto';label.style.cssText='display:inline-flex;align-items:center;gap:6px;margin:8px;cursor:pointer';
+      label.append(input,name);picks.append(label);
+    }
+    holder.append(picks);
     const note=document.createElement('p');
-    note.textContent='The battle ends when the boss or the party runs out of health.';
+    note.textContent='Campaign saves each turn. Vote 1 for potions, 2 for a shield or 3 for the boss. Standalone encounters leave the campaign intact.';
     holder.append(field('seconds','Seconds per turn',preset.seconds??20,10,60),note);
   }else{
     holder.append(
@@ -137,7 +159,7 @@ function fields() {
     );
   }
 }
-function overlays(){if(state?.user.role!=='owner'){ $('links').replaceChildren();return; }const params=new URLSearchParams();if($('theme').value)params.set('theme',$('theme').value);params.set('volume',$('overlayVolume').value);if($('overlayMuted').checked)params.set('muted','1');const suffix='?'+params.toString();$('links').replaceChildren(...[['Full board','/games/full'],['Gameplay corner','/games/corner'],['All Games (combined)','/games'],['Polaroid','/polaroid'],['Songs','/overlay']].map(([name,path])=>{const a=document.createElement('a');a.textContent=name;a.href=path+suffix;a.target='_blank';return a;}));}
+function overlays(){if(state?.user.role!=='owner'){ $('links').replaceChildren();return; }const params=new URLSearchParams();if($('theme').value)params.set('theme',$('theme').value);params.set('volume',$('overlayVolume').value);params.set('music',$('bossMusic').value);if($('overlayMuted').checked)params.set('muted','1');const suffix='?'+params.toString();$('links').replaceChildren(...[['Full board','/games/full'],['Gameplay corner','/games/corner'],['All Games (combined)','/games'],['Polaroid','/polaroid'],['Songs','/overlay']].map(([name,path])=>{const a=document.createElement('a');a.textContent=name;a.href=path+suffix;a.target='_blank';return a;}));}
 async function refresh(){
  const version=++refreshVersion;
  const latest=await api('games/state');
@@ -179,13 +201,16 @@ function renderLive(){
         lead?'Leading guess: '+lead.word+' ('+lead.votes+')':null,
         'Crew score: '+g.score,seconds,canControl()?'':'View only'].filter(Boolean).join(' · ');
     }else{
-      $('status').textContent=[g.prompt,g.consequence||g.result,g.options?.map((v,i)=>(i+1)+'. '+v+' ('+(g.votes[i]||0)+')').join(' / '),g.pot!=null?'Crew pot: '+g.pot:null,g.sack!=null?g.rivalName+': '+g.sack+' · Chat: '+g.recovered:null,g.counterStatus,seconds,canControl()?'':'View only'].filter(Boolean).join(' · ');
+      $('status').textContent=[g.prompt,g.consequence||g.result,g.quick&&g.phase==='challenge'?g.submitted+' votes locked':g.options?.map((v,i)=>(i+1)+'. '+v+' ('+(g.votes[i]||0)+')').join(' / '),g.pot!=null?'Crew pot: '+g.pot:null,g.sack!=null?g.rivalName+': '+g.sack+' · Chat: '+g.recovered:null,g.counterStatus,seconds,canControl()?'':'View only'].filter(Boolean).join(' · ');
     }
     return;
   }
   const g=id==='quiz'?state.quiz:id==='hill'?state.hill:state.arcade;
   const labels={lobby:'Lobby open',question:id==='quiz'?'Accepting answers':'Round in progress',reveal:'Showing results',completed:'Final results',topic:'Choosing a topic',battle:'Battle vote open',champion:'Champion on screen'};
   const parts=[labels[g.phase] || 'On the overlay'];
+  if(id==='boss'&&g.campaign){
+   parts.push('Chapter '+g.campaign.stage+' / 4',g.campaign.scene==='map'?'Let chat vote or choose a room below':g.campaign.scene);
+  }
   if(g.round>0 && !['topic','lobby'].includes(g.phase)) parts.push((id==='quiz'?'Question ':'Round ')+g.round);
   if(Number.isInteger(g.players)) parts.push(g.players+' '+(g.players===1?'player':'players'));
   const deadline=id==='quiz'?{lobby:g.lobbyEndsAt,question:g.acceptUntil,reveal:g.nextQuestionAt}[g.phase]:
@@ -222,7 +247,7 @@ $('preset').onsubmit=event=>{
     run(()=>api('games/action',{action:'launch',game,values}),message);
   }
 };
-$('theme').onchange=overlays;$('overlayMuted').onchange=overlays;$('overlayVolume').oninput=overlays;
+$('theme').onchange=overlays;$('overlayMuted').onchange=overlays;$('overlayVolume').oninput=overlays;$('bossMusic').oninput=overlays;
 $('createToken').onclick=()=>run(async()=>{$('token').textContent=(await api('games/device-token',{})).token;});$('revokeToken').onclick=()=>run(async()=>{await api('games/device-token/revoke',{});$('token').textContent='Key revoked.';});
 refresh().catch(offline);
 setInterval(()=>{if(!busy)refresh().catch(offline);},1500);

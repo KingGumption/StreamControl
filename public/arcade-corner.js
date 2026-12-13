@@ -24,7 +24,7 @@
     byId('rank-label').textContent = reveal?'Drawn rank':'Current rank';
     stages.higher.querySelector('.calls').hidden = reveal;
     byId('verdict').hidden = !reveal;
-    if (!reveal) return 'Type 1 or 2 in chat';
+    if (!reveal) return 'Type 1 or 2 · +1 per correct call';
     byId('verdict').textContent = rank(g.previousCard)+' → '+rank(g.card)+' · '+(g.result.winner===0?'Higher':'Lower');
     return quantity(g.result.counts[g.result.winner]||0,'correct call');
   }
@@ -58,7 +58,7 @@
     byId('scan-label').textContent = finished?'Target located':reveal?'Range updated':'Search range';
     byId('remaining').textContent = finished ? (g.result.success?'Found by chat':'Out of guesses') : quantity(high-low+1,'possible number')+' left';
     if (!reveal) return 'Send your number in chat';
-    return finished?'Search complete':guesses.size+(guesses.size===1?' distinct guess':' distinct guesses');
+    return finished?'Search complete':guesses.size?'New range · '+low+'–'+high:'No guesses · try again';
   }
 
   const renderers = {higher,split,number};
@@ -70,12 +70,14 @@
     for (const section of Object.values(stages)) section.hidden = section!==stage;
     const beat = [g.gameId,g.id,g.round,g.phase].join('/');
     if (beat!==previousBeat) stage.querySelector('.instruction').textContent = renderers[g.id](g,g.phase!=='question');
+    if(g.id==='higher')stage.querySelectorAll('.calls span').forEach((el,i)=>window.VoterPortraits.show(el,g.voterRows?.[i],g.voteTotals?.[i],2));
+    if(g.id==='split')stage.querySelectorAll('.lane').forEach((el,i)=>window.VoterPortraits.show(el,g.voterRows?.[i],g.voteTotals?.[i],3));
     previousBeat = beat;
     const leader = g.phase==='completed' && g.leaderboard?.[0];
     const meta = stage.querySelector('.meta');
     if (leader?.score>0) {
       const name = document.createElement('span');
-      name.textContent = leader.username;
+      name.textContent = g.topCount>1 ? g.topCount+' tied' : leader.username;
       meta.replaceChildren(name,' · '+quantity(leader.score,'pt'));
     } else {
       meta.textContent = 'R'+g.round+'/'+g.rounds+(g.phase==='question'&&g.answered?' · '+g.answered+' in':'');

@@ -33,3 +33,7 @@ test('attack-only enemy baseline still rewards defence and a potion',()=>{
   assert.equal(g.result.success,strategic,`${b}: strategic=${strategic}`);
  }
 });
+test('a full-health heal saves the shared potion',()=>{
+ const g=game();g.handleChatEvent(chat('a','3'));g.resolve();
+ assert.equal(g.potions,2);assert.equal(g.combat.usedPotion,false);assert.match(g.result.text,/Potion saved/);
+});

@@ -1,0 +1,30 @@
+/* Avatar medallions. Use a fixed footprint and let long ballots overflow into a count. */
+.voter-row{--face:40px;display:inline-flex;isolation:isolate;align-items:center;vertical-align:middle;white-space:nowrap;pointer-events:none}
+.voter-row .voter-face{width:var(--face);height:var(--face);position:relative;box-sizing:border-box;overflow:hidden;flex:none;display:grid;place-items:center;border-radius:50%;border:2px solid #edc488;box-shadow:0 0 0 1px #251516,0 3px 6px #10091075;background:#342127;color:#fff2ce;font:700 calc(var(--face)*.52)/1 Georgia,serif;text-shadow:none;letter-spacing:0}
+.voter-row .voter-face+.voter-face{margin-left:calc(var(--face)*-.20)}
+.voter-row .voter-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;border-radius:inherit}
+.voter-row .overflow{width:auto;min-width:var(--face);padding:0 5px;border-radius:var(--face);font:700 calc(var(--face)*.41)/1 Arial,sans-serif}
+@media(prefers-reduced-motion:no-preference){
+ .voter-row .voter-face:last-child,.voter-row .voter-face:has(+.overflow){animation:portrait-arrive .24s ease-out}
+ @keyframes portrait-arrive{from{transform:translateY(6px) scale(.75);opacity:.25}}
+}
+.arcade-voters{position:absolute;inset:0;pointer-events:none}
+.arcade-voters>div{position:absolute;transform:translate(-50%,-50%);display:flex}
+#game[data-game=number] .voter-row{--face:22px}
+#game[data-game=number] .voter-face{border-width:1px}
+.hill-tourney .choice>.voter-row{position:absolute;left:50%;transform:translateX(-50%);bottom:132px;--face:35px}
+#options .option>.voter-row{position:absolute;bottom:6px;left:9px;--face:26px}
+#options .option:has(.voter-row) .answer-count{right:10px;bottom:10px}
+.quiz-machine #options .option:has(.voter-row){padding-bottom:34px}
+#audience #options li>.voter-row{position:absolute;right:12px;bottom:8px;--face:25px}
+#audience #options li:has(.voter-row) .option-label{align-self:start}
+#signal>.voter-row,#votes>.voter-row,#decoder-ballot>.voter-row,.calls .voter-row{margin-left:7px}
+#signal>.voter-row{--face:2.55cqw}
+#votes>.voter-row{--face:1.9cqw}
+#decoder-ballot>.voter-row,.calls .voter-row{--face:20px}
+.calls{gap:10px}
+.calls span:has(.voter-row){font-size:15px}
+.lane:has(.voter-row){grid-template-columns:32px 1fr auto auto}
+.lane .voter-row{--face:25px}
+.lane:has(.voter-row) strong{font-size:17px}
+.lane:has(.voter-row) span{font-size:13px}

@@ -5,14 +5,13 @@
 #description{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #connection{position:absolute;right:20px;bottom:0;color:white;background:#161827;padding:3px 10px;font:16px Arial}
 #connection:empty{display:none}
-#game #bossStage{inset:110px 26px 231px;background:none;pointer-events:none;overflow:hidden;--battle-light:var(--gold,#e8ac64)}
-#bossStage .battle-party{left:78px;width:295px;height:230px;bottom:8px}
-#bossStage .boss-sprite{scale:.85;transform-origin:50% 100%}
-#bossStage .party-sprite{height:100%;width:100%;background:url('/assets/boss-sprites/party-poses.webp') 0 0 / 300% 200% no-repeat}
-#bossStage[data-party-pose=attack] .party-sprite{background-position:50% 0}
-#bossStage[data-party-pose=defend] .party-sprite{background-position:100% 0}
-#bossStage[data-party-pose=heal] .party-sprite{background-position:0 100%}
-#bossStage[data-party-pose=hit] .party-sprite,#bossStage[data-party-pose=defeat] .party-sprite{background-position:50% 100%}
-#bossStage[data-party-pose=victory] .party-sprite{background-position:100% 100%}
-#bossStage .combat-callout{font-family:Georgia,serif;letter-spacing:0;top:18px}
-@media(prefers-reduced-motion:reduce){#bossStage *,#bossStage *::before,#bossStage *::after{animation:none!important;transition:none!important}}
+@font-face{font-family:Cinzel;src:url('/assets/story/cinzel-bold.ttf') format('truetype');font-weight:700;font-display:swap}
+#game{border-radius:12px}
+#game.signal[data-game=boss] .voter-face{border-color:#71fff3;background:#10131f;color:white;font-family:Consolas,monospace}
+#game.signal[data-game=boss] [data-slot="0"] .voter-face{border-color:#ff4778}
+#game.signal[data-game=boss] [data-slot="1"] .voter-face{border-color:#b5adff}
+@media(prefers-reduced-motion:no-preference){
+ #game.signal[data-game=boss] .voter-face:last-child,#game.signal[data-game=boss] .voter-face:has(+.overflow){animation:decode-face .32s ease-out}
+ @keyframes decode-face{0%{clip-path:inset(42% 0);transform:translateX(-8px)}40%{clip-path:inset(0);transform:translateX(4px);filter:drop-shadow(-6px 0 #ff3368) drop-shadow(5px 0 #57fff0)}100%{transform:none}}
+}
+#game.cinematic .arcade-voters{visibility:hidden}

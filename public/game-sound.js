@@ -2,7 +2,7 @@
 (() => {
  const params=new URLSearchParams(window.location?.search||'');
  const raw=Number(params.get('volume'));const volume=params.has('volume')&&Number.isFinite(raw)?Math.max(0,Math.min(100,raw))/100:.3;
- const muted=params.get('muted')==='1';let context,master,previous=null,current=null;
+ let muted=params.get('muted')==='1';let context,master,previous=null,current=null;
  const played=new Set();let noiseBuffer;
  function texture(id,at){
   if(!context.createBuffer||!context.createBufferSource||!context.createBiquadFilter)return;
@@ -18,7 +18,7 @@
  motifs.draw=[392,392];motifs.charge=[147,196,294,392,587];
  function cue(name,key,id){
   if(played.has(key))return;played.add(key);if(played.size>300)played.delete(played.values().next().value);
-  if(muted||!volume)return;
+  if(muted||!volume||window.document?.hidden)return;
   try{
    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
    if(!context){context=new Audio();master=context.createGain();master.gain.value=volume*.16;
@@ -38,6 +38,12 @@
   }catch{/* An unavailable audio device must never interrupt a game. */}
  }
  window.GameSound={
+  enable(on){
+   muted=!on;
+   if(master)master.gain.value=on?volume*.16:0;
+   if(on&&!context)cue('join','unlock','boss');
+   if(on&&context?.state==='suspended')void context.resume().catch(()=>{});
+  },
   effect(name,key){cue(name,`effect:${key}`,'boss');},
   observe(g,id){
    current=g;const key=`${g.gameId}:${g.round}:${g.phase}`;const old=previous;
@@ -46,7 +52,7 @@
    if(g.phase==='idle')return;
    if(g.phase==='champion')cue('crown',key,id);
    else if(g.phase==='completed')cue(['boss','escape','number'].includes(id)?(g.result?.success?'victory':'defeat'):(id==='snacks'?g.teamScores?.[0]!==g.teamScores?.[1]:(g.leaderboard?.[0]?.score||0)>0)?'victory':'draw',key,id);
-   else if(g.phase==='reveal')cue(id==='boss'?'hit':g.result?.winner===-1&&['snacks','split'].includes(id)?'draw':'reveal',key,id);
+   else if(g.phase==='reveal')cue(id==='boss'?(g.campaign?.scene==='map'?'charge':g.campaign?.scene==='upgrade'?'crown':'hit'):g.result?.winner===-1&&['snacks','split'].includes(id)?'draw':'reveal',key,id);
    else if(['question','battle','topic'].includes(g.phase))cue('round',key,id);
   },
   tick(g,id){if(!['question','battle','topic'].includes(g.phase))return;const end=typeof g.endsAt==='string'?Date.parse(g.endsAt):g.endsAt;const seconds=Math.ceil((end-Date.now())/1000);if(seconds>0&&seconds<=3)cue('tick',`${g.gameId}:${g.round}:${g.phase}:tick:${seconds}`,id);},

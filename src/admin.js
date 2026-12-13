@@ -120,15 +120,16 @@ function quickGameState(s,canOperate=false) {
   const catalog=s.catalog.map(g=>pick(g,['id','name','help','variant','supportsCorner']));
   const presets={};
   for(const {id,supportsCorner} of catalog) {
-    const keys=id==='quiz'?['questionCount','answerSeconds','lobbySeconds']:id==='hill'?['category']:id==='rival'?['rounds','seconds','deaths','pacing']:['rounds','seconds'];
+    const keys=id==='quiz'?['questionCount','answerSeconds','lobbySeconds']:id==='hill'?['category']:id==='boss'?['opponent','seconds']:['heist','rival'].includes(id)?['seconds']:['rounds','seconds'];
     if(supportsCorner)keys.push('layout');
     if(Object.hasOwn(s.presets,id)) presets[id]=pick(s.presets[id],keys);
   }
   const audience=s.audience?{...s.audience}:null;
+  if(audience) delete audience.voterRows;
   if(audience&&!canOperate)delete audience.defenceCandidates;
   return {active:s.active,layout:s.layout,audience,catalog,presets,hillCategories:s.hillCategories,
     quiz:pick(s.quiz,['phase','round','players','lobbyEndsAt','acceptUntil','nextQuestionAt','lobbyNotice']),
-    hill:pick(s.hill,['phase','round','endsAt']),arcade:pick(s.arcade,['phase','round','endsAt','players'])};
+    hill:pick(s.hill,['phase','round','endsAt']),arcade:pick(s.arcade,['phase','round','endsAt','players','campaign'])};
 }
 router.get('/games/state',(req,res)=>res.json({ok:true,...quickGameState(gameLauncher.state(),req.identity.role==='owner'||access.controls(req.identity)),user:gameUser(req.identity),controlEnabled:access.controls(req.identity)}));
 router.post('/games/action',(req,res)=>{try{res.json({ok:true,...quickGameState(gameLauncher.action(req.body.action,req.body.game,req.identity,req.body.values))});}catch(e){res.status(409).json({ok:false,error:e.message});}});
