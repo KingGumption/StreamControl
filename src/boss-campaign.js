@@ -13,10 +13,14 @@ const rooms=['Belfry','Vault','Boss gate'];
 function fresh(){return {version:1,stage:0,scene:'map',hp:100,potions:2,ward:0,cleared:[],perks:[0,0,0],scores:{},round:0,turn:0}}
 function valid(s){return s?.version===1&&Number.isInteger(s.stage)&&s.stage>=0&&s.stage<4&&['map','upgrade','fight'].includes(s.scene)}
 class Campaign{
- constructor(store){
+ constructor(store,{restart=false}={}){
   this.store=store;
   const saved=store?.load();
-  this.run=valid(saved)?structuredClone(saved):fresh();
+  this.run=!restart&&valid(saved)?structuredClone(saved):fresh();
+  if(restart){
+   if(saved?.crowned)this.run.crowned=true;
+   store?.save(structuredClone(this.run));
+  }
  }
  open(g){
   const r=this.run;

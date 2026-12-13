@@ -55,12 +55,17 @@ class GameLauncher {
   if(action!=='launch'&&active!==id)throw Error('That game is not active.');
   if(action==='launch'){
    const defaults=this.preset(id);
+   const restart=id==='boss'&&values?.opponent==='new-campaign';
+   if(restart){
+    if(actor.role!=='owner'||values.confirmReset!==true)throw Error('The owner must confirm replacing campaign progress.');
+    values={...values,opponent:'campaign'};
+   }
    const preset=values===undefined?defaults:{...defaults,...this.settings(id,values)};
    this.compactGame=preset.layout==='compact'&&compactGames.has(id)?id:null;
    if(Object.hasOwn(audienceNames,id))this.audience.start(id,{...preset,quick:id==='heist'||id==='rival'});
    else if(id==='quiz')this.quiz.launch(preset);
    else if(id==='hill'){this.hill.categoryFilter=preset.category||'all';this.hill.start();}
-   else this.arcade.start(id,preset);
+   else this.arcade.start(id,preset,{restart});
   }
   else if(Object.hasOwn(audienceNames,id)){if(action==='stop')this.audience.stop();else this.audience.act(action,values);}
   else if(id==='boss'&&action==='room'&&game.campaign)game.campaign.choose(game,values?.room,values?.round);

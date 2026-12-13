@@ -31,7 +31,16 @@ function buttons() {
   const hint=game && activeName && state.active!==selection?'Take '+activeName+' off the overlay before launching '+game.name+'.':'';
   $('launchHint').textContent=hint;
   $('launchHint').hidden=!hint;
-  $('savePreset').disabled=!enabled || !game;
+  const restart=selection==='boss'&&$('preset').elements.opponent?.value==='new-campaign';
+  $('savePreset').disabled=!enabled || !game || restart;
+  if($('resetWarning')){
+    $('resetWarning').hidden=!restart;
+    if(!restart || state.active)$('confirmReset').checked=false;
+    if(restart){
+      $('takeAir').textContent='Reset and start Chapter 1';
+      if(!$('confirmReset').checked)$('takeAir').disabled=true;
+    }
+  }
   const live=state?.active;
   const phase=state?.audience?.phase || (live==='quiz'?state.quiz.phase:live==='hill'?state.hill.phase:state?.arcade.phase);
   const lobby=live==='quiz' && phase==='lobby';
@@ -142,12 +151,21 @@ function fields() {
     const picks=document.createElement('fieldset');
     picks.style.gridColumn='1 / -1';
     const title=document.createElement('legend');title.textContent='Choose your boss';picks.append(title);
-    for(const [key,name] of [['campaign','Campaign · Start / resume'],['pumpkin','Pumpkin King'],['frost','Frost Wyrm'],['golem','Candy Golem'],['random','Surprise me']]){
+    for(const [key,name] of [['campaign','Campaign · Start / resume'],['new-campaign','Start new campaign'],['pumpkin','Pumpkin King'],['frost','Frost Wyrm'],['golem','Candy Golem'],['random','Surprise me']]){
+      if(key==='new-campaign'&&state.user.role!=='owner')continue;
       const label=document.createElement('label'),input=document.createElement('input');
       input.type='radio';input.value=key;input.name='opponent';input.checked=key===(preset.opponent||'campaign');
       input.style.width='auto';label.style.cssText='display:inline-flex;align-items:center;gap:6px;margin:8px;cursor:pointer';
       label.append(input,name);picks.append(label);
     }
+    const warning=document.createElement('div');
+    warning.id='resetWarning';warning.hidden=true;
+    const confirm=document.createElement('input');
+    confirm.type='checkbox';confirm.id='confirmReset';confirm.style.width='auto';
+    const label=document.createElement('label');
+    label.append(confirm,' Replace my saved campaign. Clear rooms, items, blessings and scores. Keep any earned crown.');
+    warning.append(label);picks.append(warning);
+    picks.addEventListener('change',buttons);
     holder.append(picks);
     const note=document.createElement('p');
     note.textContent='Campaign saves each turn. Vote 1 for potions, 2 for a shield or 3 for the boss. Standalone encounters leave the campaign intact.';
@@ -236,6 +254,12 @@ $('preset').onsubmit=event=>{
   const game=$('presetGame').value;
   if(busy || !canControl() || !game || !event.target.reportValidity()) return;
   const values=Object.fromEntries(new FormData(event.target));
+  if(game==='boss'&&values.opponent==='new-campaign'){
+    if(state.active||state.user.role!=='owner'||event.submitter!==$('takeAir')||!$('confirmReset').checked)return;
+    values.confirmReset=true;
+    $('preset').elements.opponent.value='campaign';
+    return run(()=>api('games/action',{action:'launch',game,values}),'New campaign started at Chapter 1.');
+  }
   if(event.submitter===$('savePreset')){
     run(()=>api('games/preset',{game,values}),'Default settings saved.');
   }else if(!state.active){

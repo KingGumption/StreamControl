@@ -22,6 +22,8 @@ Both games run automatically and hold the result until cleared. Use Close vote o
 
 Choose **Campaign** to start or resume The Road to Midnight. You can still pick an individual boss or Surprise me. Save your preferred mode as default to use it on the next chat launch. Single battles leave your campaign intact.
 
+To start over, stop the active game. As the owner, select **Start new campaign**, tick **Replace my saved campaign** and choose **Reset and start Chapter 1**. This clears rooms, items, blessings and campaign scores immediately. An earned crown stays unlocked. Reset is a one-time launch option and cannot be saved as a default.
+
 * At the map, type 1 to visit the Belfry for a potion, 2 to enter the Vault for a 24 HP ward, or 3 to face the boss. Each side room can be cleared once per chapter. The host can choose a room directly. Clearing both opens the gate automatically.
 * In combat, 1 attacks, 2 defends and doubles the next attack, and 3 uses one shared potion. Wards block boss damage automatically. A defeated party retries the chapter with full health, two potions and its blessings.
 * A boss win restores up to 35 HP before bonuses. Between chapters, choose Ember for +6 damage, Iron to block 3 more damage per hit or Bloom for +10 recovery and healing. Blessings stack for the campaign.

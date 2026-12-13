@@ -25,6 +25,27 @@ test('persistent moderator switch, owner-only tests/device keys, device revocati
  await call('/admin/games/action',{action:'launch',game:'boss'},owner);
  assert.equal(arcadeGames.boss.id,'frost');
  await call('/admin/games/action',{action:'stop',game:'boss'},owner);
+ const oldRun={version:1,stage:2,scene:'map',hp:41,potions:0,ward:24,cleared:[1],perks:[1,1,0],scores:{guest:5},round:15,turn:0,crowned:true};
+ require('../src/db').setConfigValue('boss_campaign_v1',oldRun);
+ const restart={game:'boss',action:'launch',values:{opponent:'new-campaign',confirmReset:true}};
+ const launchBoss=(values,user=owner)=>call('/admin/games/action',{...restart,values},user);
+ assert.equal((await launchBoss({opponent:'new-campaign'})).status,409);
+ assert.equal((await launchBoss({...restart.values,seconds:1})).status,409);
+ assert.equal((await call('/admin/games/preset',restart,owner)).ok,false);
+ await call('/admin/moderators/handoff',{enabled:true},owner);
+ assert.equal((await launchBoss(restart.values,mod)).ok,false);
+ await call('/admin/moderators/handoff',{enabled:false},owner);
+ assert.equal((await launchBoss({opponent:'campaign'})).status,200);
+ assert.equal(arcadeGames.campaign.view.stage,3);
+ assert.equal((await launchBoss(restart.values)).status,409);
+ await call('/admin/games/action',{action:'stop',game:'boss'},owner);
+ assert.deepEqual(getConfigValue('boss_campaign_v1'),oldRun);
+ assert.equal((await launchBoss(restart.values)).status,200);
+ assert.equal(arcadeGames.campaign.view.stage,1);
+ assert.equal(arcadeGames.partyHp,100);
+ await call('/admin/games/action',{action:'stop',game:'boss'},owner);
+ assert.deepEqual(getConfigValue('boss_campaign_v1'),{version:1,stage:0,scene:'map',hp:100,potions:2,ward:0,cleared:[],perks:[0,0,0],scores:{},round:0,turn:0,crowned:true});
+ assert.equal(getConfigValue('game_presets').boss.opponent,'frost');
  for(const game of ['heist','rival']){
   let state=await (await call('/admin/games/action',{action:'launch',game},owner)).json();
   for(let i=0;i<5;i++){

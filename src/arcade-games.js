@@ -26,7 +26,7 @@ const SPLITS=[['Tea','Coffee'],['Sweet','Savoury'],['Ghosts','Zombies'],['Cats',
 class ArcadeGames {
  constructor({campaignStore,now=Date.now,random=Math.random,schedule=setTimeout,cancel=clearTimeout,recordEvent=()=>{},resolveAvatar=null}={}){Object.assign(this,{campaignStore,now,random,schedule,cancel,recordEvent,resolveAvatar});this.events=new EventEmitter();this.events.setMaxListeners(100);this.phase='idle';this.players=new Map();this.serial=0;}
  shuffle(items){return items.map(v=>({v,r:this.random()})).sort((a,b)=>a.r-b.r).map(x=>x.v);}
- start(id,{rounds=id==='number'?7:id==='boss'?8:5,seconds=20,opponent}={}){
+ start(id,{rounds=id==='number'?7:id==='boss'?8:5,seconds=20,opponent}={},{restart=false}={}){
   if(!CATALOG.some(g=>g.id===id))throw Error('Unknown game.');
   if(this.phase!=='idle'&&this.phase!=='completed')throw Error('A game is already running.');
   if(id==='boss')rounds=8; // Legacy saved round counts no longer impose a boss turn limit.
@@ -34,7 +34,7 @@ class ArcadeGames {
   this.cancel(this.timer);Object.assign(this,{id,rounds,seconds,round:0,gameId:crypto.randomUUID(),players:new Map(),progress:0,bossHp:100,partyHp:100,teamScores:[0,0],currentCard:1+Math.floor(this.random()*13),previousCard:null,cardHistory:[],target:1+Math.floor(this.random()*100),low:1,high:100,result:null});
   this.boss=(id==='boss'&&BOSSES.find(b=>b.id===opponent))||BOSSES[Math.floor(this.random()*BOSSES.length)];this.combat=null;this.bossMaxHp=160;this.bossHp=this.bossMaxHp;this.focus=false;this.potions=2;this.lastBossMove=null;this.lastBossAction=null;this.bossGuard=false;this.bossCharged=false;this.bossHeals=1;this.partyActions=[];
   this.british=this.shuffle(snacks.filter(s=>s.team==='britain'));this.world=this.shuffle(snacks.filter(s=>s.team==='world'));this.rooms=this.shuffle(ROOMS);this.splits=this.shuffle(SPLITS);
-  this.campaign=id==='boss'&&opponent==='campaign'?new Campaign(this.campaignStore):null;
+  this.campaign=id==='boss'&&opponent==='campaign'?new Campaign(this.campaignStore,{restart}):null;
   if(this.campaign)this.round=this.campaign.run.round;
   this.startedAt=this.now();this.track('game_started',{rounds:id==='boss'?null:rounds,seconds});
   return this.nextRound();
