@@ -24,9 +24,25 @@ Choose **Campaign** to start or resume The Road to Midnight. You can still pick 
 
 To start over, stop the active game. As the owner, select **Start new campaign**, tick **Replace my saved campaign** and choose **Reset and start Chapter 1**. This clears rooms, items, blessings and campaign scores immediately. An earned crown stays unlocked. Reset is a one-time launch option and cannot be saved as a default.
 
-* At the map, type 1 to visit the Belfry for a potion, 2 to enter the Vault for a 24 HP ward, or 3 to face the boss. Each side room can be cleared once per chapter. The host can choose a room directly. Clearing both opens the gate automatically.
-* In combat, 1 attacks, 2 defends and doubles the next attack, and 3 uses one shared potion. Wards block boss damage automatically. A defeated party retries the chapter with full health, two potions and its blessings.
-* A boss win restores up to 35 HP before bonuses. Between chapters, choose Ember for +6 damage, Iron to block 3 more damage per hit or Bloom for +10 recovery and healing. Blessings stack for the campaign.
+### Before going live
+
+Use Normal for a first run. Default voting windows are 15 seconds for rooms and upgrades, 18 for combat, 25 for danger or a ready ultimate, and 10 for Last Stand. Each has a two-second grace period. You can change these in the start options. Saved timers still apply. Resume keeps the current difficulty. A named opponent starts a separate duel without changing the save. Endless uses the campaign map; a named duel on that setting uses Normal.
+
+| Difficulty | Rules |
+| --- | --- |
+| Story | Two starting potions, lighter hits, no mutations, 35 HP recovery. |
+| Normal | One potion, 20 HP recovery and a chapter checkpoint. |
+| Nightmare | Harder hits, tougher bosses, 10 HP recovery and a full restart on defeat. |
+| Endless | Each cleared gate raises enemy health and damage. The top five runs on this installation are ranked by gates cleared, then MVP points. |
+
+* Chat chooses **1** or **2** for the two random rooms, **3** for the boss. The host can override a room vote. Clearing both rooms opens the gate. A map or upgrade vote waits for participation. Combat continues even on an empty vote.
+* Side rooms take a battle or one shared puzzle vote. Type 1, 2 or 3. The Blacksmith needs two strikes that reach the exact heat, the Witch needs both ingredient rules followed and the Campfire needs the missing rune in a repeating group of four. A wrong answer spends the room without charging HP. With no ballots the same puzzle stays open. Finishing both rooms opens the boss gate.
+* The Belfry gives a potion, the Vault grants a 24 HP ward, the Blacksmith adds 7 damage for the chapter, the Campfire heals up to 32 HP and converts unused healing to ward and the Witch exchanges 15 HP for 12 attack this chapter. The Witch requires at least 16 HP. Beat the Ash Knight for an automatic revive or the Reflection for double damage on your next strike.
+* **1 Attack**, **2 Defend**, **3 Heal**. Defending blocks 60% and primes a 1.5× strike. A perfect block on a telegraphed heavy attack reflects damage and stuns. Chain good tactical choices for critical strikes. Each participating turn fills the crowd meter. At 100%, the next boss vote offers **1 Unleash** for 42 bonus damage. Choose **2** or **3** to save it. Side battles can fill the meter without spending it.
+* Five portrait awards recognise boss finishes, blocks, healing, charging the meter and overall participation. The score uses instrumental music and creature sounds with no spoken dialogue.
+* The Pumpkin King and Regent retreat behind a 24 HP imp. The King's imp adds 4 damage each turn it survives after summoning. It absorbs the entire hit, including excess damage. Type **1** to clear it. The ultimate stays ready while the imp shields the boss. The Wyrm freezes a party that stops attacking. Defend its breath, then attack at two ice stacks to thaw for 8 extra damage. Break the Golem’s shell with a power hit to gain 8 ward before its response, then strike again. Change tactics when the Regent predicts a repeated move to gain 12 extra ultimate charge. An empty potion slot cannot earn that bonus.
+* Thorns punishes unpowered attacks. Ravenous restores a third of damage dealt. Frenzy adds five damage in later phases. The Graveyard sigil automatically revives at 55 HP. Once per run, Last Stand gives chat seven seconds plus network grace to rally with any number. Half the largest combat turnout, rounded up and capped at 12, revives the hero at 50 HP.
+* Choose Ember for +4 damage, Iron for 3 less incoming damage, or Bloom for +10 to heals and recovery. Each stacks five times. Taking a capped blessing restores up to 20 HP.
 * Every accepted ballot earns one contribution point when the vote settles. Backing the chosen combat action earns another. The final victory unlocks the crown for future campaigns.
 * Stop to leave the overlay. Progress is saved after each settled vote. Resume starts the pending turn with a fresh clock. The streamer can let the game run automatically.
 
@@ -34,7 +50,9 @@ To start over, stop the active game. As the owner, select **Start new campaign**
 
 The first vote includes an extra 4.2 seconds for the opening scene. Room arrivals and blessing transitions play between votes. When the second side room opens the gate automatically, the reward and guardian introduction share a 7.4 second reveal. The next combat turn gets its full voting time.
 
-Boss Battle plays original local music. The map, side rooms, four guardians and both endings have separate cues. In OBS overlay setup, set Overlay volume for the master level and Boss music level for the score. For example, `/games?volume=30&music=45` plays music at 45% of the master level. Use `music=0` for effects only or `muted=1` for silence. Use a single audible Games source to avoid doubling the soundtrack.
+Correct puzzle voters earn two extra points. The overlay highlights one supporter of the winning play and counts the others. Sword gems show active rewards and permanent blessings. Chapter attack upgrades expire when the gate falls.
+
+Boss Battle plays original local music layered with wind, fire and clock sounds. The map, side rooms, four guardians and both endings have separate cues. In OBS overlay setup, set Overlay volume for the master level and Boss music level for the score. For example, `/games?volume=30&music=45` plays music at 45% of the master level. Use `music=0` for effects only or `muted=1` for silence. Use a single audible Games source to avoid doubling the soundtrack.
 
 ## Chat commands
 

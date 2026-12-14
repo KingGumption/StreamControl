@@ -120,7 +120,7 @@ function quickGameState(s,canOperate=false) {
   const catalog=s.catalog.map(g=>pick(g,['id','name','help','variant','supportsCorner']));
   const presets={};
   for(const {id,supportsCorner} of catalog) {
-    const keys=id==='quiz'?['questionCount','answerSeconds','lobbySeconds']:id==='hill'?['category']:id==='boss'?['opponent','seconds']:['heist','rival'].includes(id)?['seconds']:['rounds','seconds'];
+    const keys=id==='quiz'?['questionCount','answerSeconds','lobbySeconds']:id==='hill'?['category']:id==='boss'?['opponent','seconds','difficulty','roomSeconds','criticalSeconds','rallySeconds']:['heist','rival'].includes(id)?['seconds']:['rounds','seconds'];
     if(supportsCorner)keys.push('layout');
     if(Object.hasOwn(s.presets,id)) presets[id]=pick(s.presets[id],keys);
   }

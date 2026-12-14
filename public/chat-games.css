@@ -15,3 +15,8 @@
  @keyframes decode-face{0%{clip-path:inset(42% 0);transform:translateX(-8px)}40%{clip-path:inset(0);transform:translateX(4px);filter:drop-shadow(-6px 0 #ff3368) drop-shadow(5px 0 #57fff0)}100%{transform:none}}
 }
 #game.cinematic .arcade-voters{visibility:hidden}
+.honour-faces{display:none;position:absolute;inset:0;pointer-events:none}
+#game.show-honours .honour-faces{display:block}
+.honour-faces>div{position:absolute;top:283px;transform:translate(-50%,-50%);line-height:0}
+.honour-faces .voter-row{--face:114px}
+.honour-faces .voter-row .voter-face{border-color:#ffd181}

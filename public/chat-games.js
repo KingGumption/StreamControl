@@ -15,16 +15,21 @@
   const age=now-since,voteAge=now-lastVote;
   const moving=!reduced.matches&&(age<1000||voteAge<500||['escape','boss','higher','split'].includes(game.id));
   if(dirty||now-lastDraw>=(moving?1000/23:200)){
+   // Hold the last complete frame during a cold asset load.
+   if(game.id==='boss'&&window.InkBattle?.ready&&!window.InkBattle.ready(game)){
+    frame=requestAnimationFrame(paint);return;
+   }
    dirty=false;lastDraw=now;c.save();c.clearRect(0,0,1080,640);
    let film;try{film=scenes[game.id](game,palette,reduced.matches?0:now/1000,reduced.matches?10000:age,reduced.matches?10000:voteAge);}finally{c.restore();}
    root.classList.toggle('cinematic',!!film);
+   root.classList.toggle('show-honours',!!game.campaign?.honours&&game.campaign.won&&(reduced.matches||age>=9800));
    if(film){frame=requestAnimationFrame(paint);return}
    // Broadcast-safe clock rail and short result burst. No full-screen flashes.
    if(game.phase==='question'){
     const left=Math.max(0,game.endsAt-Date.now());
     c.fillStyle=game.id==='boss'?(left<=5000?'#ff3368':'#57fff0'):left<=5000?'#ff796e':palette.b;
     c.fillRect(0,634,1080*Math.min(1,left/(game.seconds*1000)),6);
-   }else if(!reduced.matches && age<1000 && (game.result?.success || game.result?.winner>=0)){
+   }else if(!reduced.matches && age<1000 && (game.campaign?game.campaign.won&&!game.campaign.minor:game.result?.success || game.result?.winner>=0)){
     const u=age/1000;
     c.save();c.globalAlpha=1-u*u;
     for(let i=0;i<56;i++){
@@ -49,6 +54,16 @@
   else if(g.answered>game.answered)lastVote=performance.now();
   game=g;root.hidden=false;root.dataset.game=g.id;root.dataset.phase=g.phase;
   window.VoterPortraits.arcade(root,g);
+  if(newGame||!g.campaign?.honours)root.querySelector('.honour-faces')?.remove();
+  if(g.campaign?.honours&&g.campaign.won&&!root.querySelector('.honour-faces')){
+   const layer=document.createElement('div');layer.className='honour-faces';
+   g.campaign.honours.forEach((a,i)=>{
+    if(!a.name)return;
+    const slot=document.createElement('div');slot.style.left=116+i*212+'px';layer.append(slot);
+    window.VoterPortraits.show(slot,[a.portrait||{initial:a.name[0]}],1);
+   });
+   root.append(layer);
+  }
   if(newScene||!palette)colours();
   const key=g.gameId+':'+g.round+':'+g.phase;
   if(key!==phaseKey){
@@ -59,7 +74,7 @@
    board.setAttribute('role','img');
   }
   window.BossScore?.observe(g);
-  if(g.id==='boss'&&(!g.campaign||g.campaign.scene==='fight'))window.BossStage.observe(g);else if(newScene||g.campaign)window.BossStage.stop();
+  if(g.id==='boss'&&!g.campaign)window.BossStage.observe(g);else if(newScene||g.campaign)window.BossStage.stop();
   window.GameSound?.observe(g,g.id);dirty=true;schedule();
  }
  const events=new EventSource('/chat-games/events'),connection=document.getElementById('connection');

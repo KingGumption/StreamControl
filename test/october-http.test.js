@@ -39,12 +39,16 @@ test('persistent moderator switch, owner-only tests/device keys, device revocati
  assert.equal(arcadeGames.campaign.view.stage,3);
  assert.equal((await launchBoss(restart.values)).status,409);
  await call('/admin/games/action',{action:'stop',game:'boss'},owner);
- assert.deepEqual(getConfigValue('boss_campaign_v1'),oldRun);
+ const migrated=getConfigValue('boss_campaign_v1');
+ for(const key of Object.keys(oldRun))assert.deepEqual(migrated[key],oldRun[key]);
+ assert.deepEqual(migrated.rooms,['bat','mimic']);
  assert.equal((await launchBoss(restart.values)).status,200);
  assert.equal(arcadeGames.campaign.view.stage,1);
  assert.equal(arcadeGames.partyHp,100);
  await call('/admin/games/action',{action:'stop',game:'boss'},owner);
- assert.deepEqual(getConfigValue('boss_campaign_v1'),{version:1,stage:0,scene:'map',hp:100,potions:2,ward:0,cleared:[],perks:[0,0,0],scores:{},round:0,turn:0,crowned:true});
+ const resetRun=getConfigValue('boss_campaign_v1');
+ assert.equal(new Set(resetRun.rooms).size,2);
+ assert.deepEqual(resetRun,{version:1,stage:0,scene:'map',hp:100,potions:1,ward:0,cleared:[],perks:[0,0,0],scores:{},round:0,turn:0,crowned:true,mode:'normal',rooms:resetRun.rooms,edge:0,wave:0,meter:0,mutation:''});
  assert.equal(getConfigValue('game_presets').boss.opponent,'frost');
  for(const game of ['heist','rival']){
   let state=await (await call('/admin/games/action',{action:'launch',game},owner)).json();

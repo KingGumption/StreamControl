@@ -60,9 +60,9 @@ function buttons() {
   const room=$('roomControls'),arc=state?.arcade;
   room.replaceChildren();
   if(live==='boss'&&arc?.phase==='question'&&arc.campaign?.scene==='map'){
-    ['Belfry · Potion','Vault · Shield','Boss gate'].forEach((name,i)=>{
+    [...arc.campaign.rooms.map(r=>r.name+' · '+r.reward),'Boss gate'].forEach((name,i)=>{
       const b=document.createElement('button');b.type='button';b.textContent=name;
-      b.disabled=!enabled||arc.campaign.cleared.includes(i);
+      b.disabled=!enabled||arc.campaign.locked[i];
       b.onclick=()=>run(()=>api('games/action',{game:'boss',action:'room',values:{room:i,round:arc.round}}),'Room selected.');
       room.append(b);
     });
@@ -115,7 +115,7 @@ function fields() {
   const advice={
     quiz:'Open the lobby and let chat join with !join. Questions run automatically. The survivor keeps playing until a miss.',
     hill:'Vote 1 or 2. The winner stays on. Stop after the crown to prevent another tournament.',
-    boss:'Chat votes 1, 2 or 3. Defend to power up an attack. The party starts with two shared potions.',
+    boss:'Chat votes 1, 2 or 3. Block a heavy hit to stun the boss and power up your next attack.',
     higher:'Ace is low. Each correct call is worth one point. Watch the leaders between draws.',
     split:'Only the smaller side earns a point. Ballots stay hidden until the reveal.',
     number:'One guess per viewer per round. The range narrows until someone finds the number or time runs out.',
@@ -151,7 +151,7 @@ function fields() {
     const picks=document.createElement('fieldset');
     picks.style.gridColumn='1 / -1';
     const title=document.createElement('legend');title.textContent='Choose your boss';picks.append(title);
-    for(const [key,name] of [['campaign','Campaign · Start / resume'],['new-campaign','Start new campaign'],['pumpkin','Pumpkin King'],['frost','Frost Wyrm'],['golem','Candy Golem'],['random','Surprise me']]){
+    for(const [key,name] of [['campaign','Campaign · Start / resume'],['new-campaign','Start new campaign'],['pumpkin','Pumpkin King'],['frost','Frost Wyrm'],['golem','Candy Golem'],['regent','Hollow Regent'],['random','Surprise me']]){
       if(key==='new-campaign'&&state.user.role!=='owner')continue;
       const label=document.createElement('label'),input=document.createElement('input');
       input.type='radio';input.value=key;input.name='opponent';input.checked=key===(preset.opponent||'campaign');
@@ -168,8 +168,20 @@ function fields() {
     picks.addEventListener('change',buttons);
     holder.append(picks);
     const note=document.createElement('p');
-    note.textContent='Campaign saves each turn. Vote 1 for potions, 2 for a shield or 3 for the boss. Standalone encounters leave the campaign intact.';
-    holder.append(field('seconds','Seconds per turn',preset.seconds??20,10,60),note);
+    const mode=document.createElement('select');mode.name='difficulty';
+    for(const name of ['Normal','Story','Nightmare','Endless'])mode.add(new Option(name,name.toLowerCase()));
+    mode.value=preset.difficulty||'normal';
+    const modes=document.createElement('label');modes.append('Difficulty · new runs',mode);
+    holder.append(modes);
+    note.style.gridColumn='1 / -1';
+    note.textContent='Resume keeps your difficulty. Nightmare and Endless reset on defeat. Vote for a room with 1 or 2, or 3 for the boss.';
+    const timing=document.createElement('details');
+    timing.style.gridColumn='1 / -1';
+    const summary=document.createElement('summary');summary.textContent='Vote timers · seconds';
+    timing.append(summary,field('roomSeconds','Rooms and blessings',preset.roomSeconds??15,10,60),
+      field('seconds','Combat',preset.seconds??18,10,60),field('criticalSeconds','Danger and ultimate',preset.criticalSeconds??25,10,60),
+      field('rallySeconds','Last stand',preset.rallySeconds??10,7,60));
+    holder.append(timing,note);
   }else{
     holder.append(
       field('rounds','Rounds',preset.rounds??(id==='number'?7:5),3,10),
@@ -227,7 +239,7 @@ function renderLive(){
   const labels={lobby:'Lobby open',question:id==='quiz'?'Accepting answers':'Round in progress',reveal:'Showing results',completed:'Final results',topic:'Choosing a topic',battle:'Battle vote open',champion:'Champion on screen'};
   const parts=[labels[g.phase] || 'On the overlay'];
   if(id==='boss'&&g.campaign){
-   parts.push('Chapter '+g.campaign.stage+' / 4',g.campaign.scene==='map'?'Let chat vote or choose a room below':g.campaign.scene);
+   parts.push(g.campaign.mode,g.campaign.single?'Single battle':'Chapter '+g.campaign.stage+' / 4',g.campaign.scene==='map'?'Let chat vote or choose a room below':g.campaign.scene);
   }
   if(g.round>0 && !['topic','lobby'].includes(g.phase)) parts.push((id==='quiz'?'Question ':'Round ')+g.round);
   if(Number.isInteger(g.players)) parts.push(g.players+' '+(g.players===1?'player':'players'));

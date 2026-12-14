@@ -23,7 +23,7 @@ test('host route, locked rooms, checkpoint and shield carry through the gate',()
  turn(g,1);assert.equal(g.campaign.view.ward,24);
  assert.equal(vote(g,2),false);assert.throws(()=>g.campaign.choose(g,1,g.round));
  turn(g,1);turn(g,1);turn(g,1);
- assert.equal(g.boss.id,'pumpkin');assert.equal(g.potions,3);
+ assert.equal(g.boss.id,'pumpkin');assert.equal(g.potions,2);
  const hp=g.partyHp;turn(g,1);assert.equal(g.partyHp,hp);assert.equal(g.campaign.view.ward,10);
 });
 test('maps wait for participation, standalone leaves progress intact and defeat restarts the chapter',()=>{
@@ -66,7 +66,7 @@ test('direct gates work without side rooms and only the Belfry awards extra poti
 });
 
 test('opening and automatic gate cutscenes leave the full vote duration',()=>{
- const g=new ArcadeGames({now:()=>500,schedule:()=>1,cancel(){}});
+ const g=new ArcadeGames({random:()=>0,now:()=>500,schedule:()=>1,cancel(){}});
  g.start('boss',{opponent:'campaign',seconds:12});
  assert.equal(g.endsAt,500+4200+12000);
  turn(g,1);
@@ -101,4 +101,44 @@ test('boss score respects mute, repeated votes, transitions and stop',()=>{
  assert.equal(tracks.at(-1).loop,false);assert.equal(music.theme(g),'dawn');
  g.result.success=false;assert.equal(music.theme(g),'fall');
  music.stop();assert.ok(tracks.every(t=>t.paused));
+});
+
+test('boss calls follow the visible attacker, impact and intro frames',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ function events(combat,campaign={},id='pumpkin'){
+  const queue=[],played=[],window={addEventListener(){}};
+  let now=10000;
+  class Audio{
+   constructor(url){this.id=url.split('/').pop()}
+   play(){played.push([now-10000,this.id]);return Promise.resolve()}
+   pause(){}
+  }
+  vm.runInNewContext(fs.readFileSync(require.resolve('../public/boss-score.js'),'utf8'),{
+   location:{search:'?music=0'},document:{addEventListener(){}},window,Audio,URLSearchParams,
+   Date:{now:()=>now},setInterval:()=>1,clearInterval(){},clearTimeout(){},
+   setTimeout(fn,ms){queue.push([now+ms,fn]);return fn}
+  });
+  window.BossScore.observe({id:'boss',gameId:1,phase:'reveal',round:3,boss:{id},
+   campaign:{scene:'fight',stage:1,resolvedAt:now,...campaign},combat,result:{action:0}});
+  while(queue.length){
+   queue.sort((a,b)=>a[0]-b[0]);
+   const [time,fn]=queue.shift();now=time;fn();
+  }
+  return Object.fromEntries(played.map(([ms,id])=>[id,ms]));
+ }
+ const attack={action:'attack',bossAction:'attack',hit:5};
+ for(const actor of ['frost','regent','grave']){
+  assert.equal(events({bossAction:'charge'},{},actor)['act-'+actor+'.ogg'],1445);
+ }
+ const boss=events(attack);
+ assert.equal(boss['act-pumpkin.ogg'],1445);
+ assert.equal(boss['beast-grunt.ogg'],1670);
+ const summon=events({action:'attack',bossAction:'summon',summoned:true,impHp:24},{shift:true});
+ assert.equal(summon['act-imp.ogg'],1560);
+ assert.equal(summon['beast-pumpkin.ogg'],undefined);
+ const guard=events({action:'defend',bossAction:'attack',perfect:true,impBefore:24,impDamage:10,impHp:14});
+ assert.equal(guard['act-imp.ogg'],1725);
+ assert.equal(guard['act-pumpkin.ogg'],undefined);
+ assert.equal(guard['beast-grunt.ogg'],undefined);
+ assert.equal(events(null,{scene:'trial',gateEntry:true})['beast-pumpkin.ogg'],4300);
 });

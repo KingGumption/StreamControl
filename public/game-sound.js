@@ -41,7 +41,7 @@
   enable(on){
    muted=!on;
    if(master)master.gain.value=on?volume*.16:0;
-   if(on&&!context)cue('join','unlock','boss');
+   if(on&&!context&& !current?.campaign)cue('join','unlock','boss');
    if(on&&context?.state==='suspended')void context.resume().catch(()=>{});
   },
   effect(name,key){cue(name,`effect:${key}`,'boss');},
@@ -49,7 +49,7 @@
    current=g;const key=`${g.gameId}:${g.round}:${g.phase}`;const old=previous;
    previous={key,gameId:g.gameId,phase:g.phase};if(old?.key===key)return;
    if(!old||old.gameId!==g.gameId){played.clear();return;}
-   if(g.phase==='idle')return;
+   if(g.phase==='idle'||(id==='boss'&&g.campaign))return;
    if(g.phase==='champion')cue('crown',key,id);
    else if(g.phase==='completed')cue(['boss','escape','number'].includes(id)?(g.result?.success?'victory':'defeat'):(id==='snacks'?g.teamScores?.[0]!==g.teamScores?.[1]:(g.leaderboard?.[0]?.score||0)>0)?'victory':'draw',key,id);
    else if(g.phase==='reveal')cue(id==='boss'?(g.campaign?.scene==='map'?'charge':g.campaign?.scene==='upgrade'?'crown':'hit'):g.result?.winner===-1&&['snacks','split'].includes(id)?'draw':'reveal',key,id);

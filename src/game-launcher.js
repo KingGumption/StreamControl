@@ -26,7 +26,7 @@ class GameLauncher {
   if(!this.catalog().some(g=>g.id===id))throw Error('Unknown game.');
   if(!values||typeof values!=='object'||Array.isArray(values))throw Error('Game settings must be an object.');
   const next={};
-  const fields=id==='quiz'?{questionCount:[1,15],answerSeconds:[5,120],lobbySeconds:[5,300]}:id==='hill'?{}:['word','rival'].includes(id)?{rounds:[1,10],seconds:[10,60]}:(id==='boss'||id==='heist')?{seconds:[10,60]}:{rounds:[3,10],seconds:[10,60]};
+  const fields=id==='quiz'?{questionCount:[1,15],answerSeconds:[5,120],lobbySeconds:[5,300]}:id==='hill'?{}:['word','rival'].includes(id)?{rounds:[1,10],seconds:[10,60]}:id==='boss'?{seconds:[10,60],roomSeconds:[10,60],criticalSeconds:[10,60],rallySeconds:[7,60]}:id==='heist'?{seconds:[10,60]}:{rounds:[3,10],seconds:[10,60]};
   if(values.layout!==undefined){
    if(!compactGames.has(id)||!['full','compact'].includes(values.layout))throw Error('Unsupported game layout.');
    next.layout=values.layout;
@@ -34,8 +34,12 @@ class GameLauncher {
   for(const [key,[min,max]]of Object.entries(fields)){if(values[key]===undefined)continue;const v=Number(values[key]);if(!Number.isInteger(v)||v<min||v>max)throw Error(`${key}: use ${min}–${max}.`);next[key]=v;}
   if(id==='rival'&&values.pacing!==undefined){if(!['host','auto'].includes(values.pacing))throw Error('Unknown round pacing.');next.pacing=values.pacing;}
   if(id==='rival'&&values.deaths!==undefined){if(!['auto','manual'].includes(values.deaths))throw Error('Unknown death counter mode.');next.deaths=values.deaths;}
+  if(id==='boss'&&values.difficulty!==undefined){
+   if(!require('./midnight-rules').modes.includes(values.difficulty))throw Error('Unknown difficulty.');
+   next.difficulty=values.difficulty;
+  }
   if(id==='boss'&&values.opponent!==undefined){
-   if(!['campaign','random','pumpkin','golem','frost'].includes(values.opponent))throw Error('Unknown opponent.');
+   if(!['campaign','random','pumpkin','golem','frost','regent'].includes(values.opponent))throw Error('Unknown opponent.');
    next.opponent=values.opponent;
   }
   if(id==='hill'&&values.category!==undefined){const category=String(values.category||'all');if(!['all',...this.hill.topics.map(t=>t.category||'general')].includes(category))throw Error('Unknown Hill category.');next.category=category;}
@@ -65,7 +69,10 @@ class GameLauncher {
    if(Object.hasOwn(audienceNames,id))this.audience.start(id,{...preset,quick:id==='heist'||id==='rival'});
    else if(id==='quiz')this.quiz.launch(preset);
    else if(id==='hill'){this.hill.categoryFilter=preset.category||'all';this.hill.start();}
-   else this.arcade.start(id,preset,{restart});
+   else if(id==='boss'){
+    const single=preset.opponent!=='campaign';
+    this.arcade.start(id,{seconds:18,roomSeconds:15,criticalSeconds:25,rallySeconds:10,...preset},{restart,single});
+   }else this.arcade.start(id,preset);
   }
   else if(Object.hasOwn(audienceNames,id)){if(action==='stop')this.audience.stop();else this.audience.act(action,values);}
   else if(id==='boss'&&action==='room'&&game.campaign)game.campaign.choose(game,values?.room,values?.round);
